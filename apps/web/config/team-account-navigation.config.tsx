@@ -1,4 +1,4 @@
-import { CreditCard, LayoutDashboard, Settings, Users } from 'lucide-react';
+import { CreditCard, LayoutDashboard, Settings, Users,MessageCircle,Key} from 'lucide-react';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
 
@@ -32,6 +32,12 @@ const getRoutes = (account: string) => [
         label: 'common:routes.members',
         path: createPath(pathsConfig.app.accountMembers, account),
         Icon: <Users className={iconClasses} />,
+      },
+      {
+        label: 'API Keys',
+        collapsible: false,
+        path: `/home/${account}/apikeys`,
+        Icon: <Key className={iconClasses} />,
       },
       featureFlagsConfig.enableTeamAccountBilling
         ? {
