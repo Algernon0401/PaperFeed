@@ -4,6 +4,9 @@ create type public.ticket_status as enum ('open', 'closed', 'resolved', 'in_prog
 -- public.ticket_priority: enum type for ticket priority
 create type public.ticket_priority as enum ('low', 'medium', 'high');
 
+-- public.message_author: enum type for message author
+create type public.message_author as enum ('customer', 'support');
+
 /*
 * Table: public.tickets
 -- table for the support tickets
@@ -116,3 +119,86 @@ create policy update_tickets_by_permission
   with check (
     public.has_permission((select auth.uid()), account_id, 'tickets.update'::app_permissions)
 );
+
+/*
+* Table: public.messages
+-- table for the ticket messages
+*/
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  ticket_id uuid not null references public.tickets(id) on delete cascade,
+  author public.message_author not null,
+  content text not null,
+  attachment_url text,
+  created_at timestamptz not null default now()
+);
+
+-- Indexes
+create index ix_messages_ticket_id on public.messages(ticket_id);
+
+-- Revoking all permissions
+revoke all on public.messages from public, service_role;
+
+-- Granting permissions to the authenticated role
+grant select, insert, update, delete on public.messages to authenticated;
+
+grant select, insert on public.messages to service_role;
+
+-- Row level security on the messages table
+alter table public.messages enable row level security;
+
+-- Messages policies: users can see messages for tickets they have access to
+create policy select_messages
+  on public.messages
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.tickets
+      where tickets.id = messages.ticket_id
+      and public.has_role_on_account(tickets.account_id)
+    )
+  );
+
+create policy insert_messages
+  on public.messages
+  for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from public.tickets
+      where tickets.id = messages.ticket_id
+      and public.has_role_on_account(tickets.account_id)
+    )
+  );
+
+create policy update_messages
+  on public.messages
+  for update
+  to authenticated
+  using (
+    exists (
+      select 1 from public.tickets
+      where tickets.id = messages.ticket_id
+      and public.has_role_on_account(tickets.account_id)
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.tickets
+      where tickets.id = messages.ticket_id
+      and public.has_role_on_account(tickets.account_id)
+    )
+  );
+
+create policy delete_messages
+  on public.messages
+  for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from public.tickets
+      where tickets.id = messages.ticket_id
+      and public.has_role_on_account(tickets.account_id)
+    )
+  );

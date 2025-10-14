@@ -158,21 +158,7 @@ function getColumns(): ColumnDef<APIKeysRow>[] {
 
         return getDateString(date);
       },
-    },
-    {
-      header: '',
-      id: 'actions',
-      cell({ row }) {
-        return (
-          <div className={'flex justify-end'}>
-            <Button asChild variant={'outline'}>
-              {/* <Link href={`tickets/${row.original.id}`}>View Issue</Link> */}
-              TBC
-            </Button>
-          </div>
-        );
-      },
-    },
+    }
   ];
 }
 
@@ -180,5 +166,5 @@ function getDateString(date: Date) {
   const day = date.toLocaleDateString();
   const time = date.toLocaleTimeString();
 
-  return `${day} at ${time}`;
+  return `${day} - ${time}`;
 }
