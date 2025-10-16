@@ -25,6 +25,7 @@ import { Card } from '@kit/ui/card';
 import { createApiKeysService } from '~/lib/server/api-keys/api-keys.service';
 import { ApiKeysDataTable } from './_components/apikeys-data-table';
 import { PoolAllowlist } from './_components/pool-allowlist';
+import { CreateApiKeyModal } from '~/components/create-api-key-modal'
 
 interface ApiKeysPageProps {
   params: Promise<{ account: string }>;
@@ -69,9 +70,7 @@ const { data: data, pageSize, pageCount } = use(
                 <Link href={`/${account}/settings/api-keys/models`}>
                     <Button variant="outline">Manage models</Button>
                 </Link>
-                <Link href={`/${account}/settings/api-keys/create`}>
-                    <Button>+ Create key</Button>
-                </Link>
+                <CreateApiKeyModal />
             </div>
         </div>
         <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
