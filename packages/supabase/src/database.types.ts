@@ -423,6 +423,8 @@ export type Database = {
       openai_api_configs: {
         Row: {
           account_id: string
+          allowed_models: string[] | null
+          allowed_users: string[] | null
           api_key: string
           created_at: string
           created_by: string
@@ -436,6 +438,8 @@ export type Database = {
         }
         Insert: {
           account_id: string
+          allowed_models?: string[] | null
+          allowed_users?: string[] | null
           api_key: string
           created_at?: string
           created_by: string
@@ -449,6 +453,8 @@ export type Database = {
         }
         Update: {
           account_id?: string
+          allowed_models?: string[] | null
+          allowed_users?: string[] | null
           api_key?: string
           created_at?: string
           created_by?: string
