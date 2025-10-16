@@ -369,7 +369,8 @@ INSERT INTO public.openai_api_configs (
   status,
   created_at,
   updated_at,
-  created_by
+  created_by,
+  allowed_models
 )
 VALUES (
   gen_random_uuid(),
@@ -382,8 +383,19 @@ VALUES (
   'active',
   NOW() - INTERVAL '1 day',
   NOW(),
-  '31a03e74-1639-45b6-bfa7-77447f1a4762'
-),(
+  '31a03e74-1639-45b6-bfa7-77447f1a4762',
+    ARRAY[
+    'gpt-5-mini',
+    'gpt-5-nano',
+    'gpt-4.1-mini',
+    'gpt-4.1-nano',
+    'gpt-4o-mini',
+    'o1-mini',
+    'o3-mini',
+    'o4-mini',
+    'codex-mini-latest'
+  ]),
+  (
   gen_random_uuid(),
   '5deaa894-2094-4da3-b4fd-1fada0809d1c',
   'Team Backup Key',
@@ -394,7 +406,11 @@ VALUES (
   'inactive',
   NOW() - INTERVAL '7 days',
   NOW() - INTERVAL '2 days',
-  '31a03e74-1639-45b6-bfa7-77447f1a4762'
+  '31a03e74-1639-45b6-bfa7-77447f1a4762',
+  ARRAY[
+    'gpt-5-mini',
+    'gpt-5-nano'
+  ]
 ),
 (  gen_random_uuid(),
   '31a03e74-1639-45b6-bfa7-77447f1a4762',
@@ -406,8 +422,13 @@ VALUES (
   'active',
   NOW() - INTERVAL '1 day',
   NOW(),
-  '31a03e74-1639-45b6-bfa7-77447f1a4762'
-),(
+  '31a03e74-1639-45b6-bfa7-77447f1a4762',
+    ARRAY[
+    'gpt-5-mini',
+    'gpt-5-nano'
+  ]
+),
+(
   gen_random_uuid(),
   '31a03e74-1639-45b6-bfa7-77447f1a4762',
   'Backup Key',
@@ -418,6 +439,17 @@ VALUES (
   'inactive',
   NOW() - INTERVAL '7 days',
   NOW() - INTERVAL '2 days',
-  '31a03e74-1639-45b6-bfa7-77447f1a4762'
-)
+  '31a03e74-1639-45b6-bfa7-77447f1a4762',
+  ARRAY[
+    'gpt-5-mini',
+    'gpt-5-nano',
+    'gpt-4.1-mini',
+    'gpt-4.1-nano',
+    'gpt-4o-mini',
+    'o1-mini',
+    'o3-mini',
+    'o4-mini',
+    'codex-mini-latest'
+  ]
+  )
 ;

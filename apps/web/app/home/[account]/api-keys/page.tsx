@@ -1,17 +1,4 @@
 
-// #### Info ###########
-// const data: ApiKeyRow[] = rawData.map((row) => ({
-//   id: row.id,
-//   displayName: row.display_name,
-//   allowedModels: ['gpt-4.1-mini'], // TODO: gpt model
-//   customApiUrl: row.custom_api_url,
-//   priority: row.priority,
-//   connectivity: 'Connected',      // TODO: 
-//   status: row.status === 'active' ? 'Stored key' : 'Expired', 
-//   lastUsed: null,                 // TODO
-// }));
-
-
 import { use } from 'react';
 import Link from 'next/link';
 
@@ -28,10 +15,6 @@ import { PoolAllowlist } from './_components/pool-allowlist';
 import { CreateApiKeyModal } from '~/components/create-api-key-modal'
 
 
-
-//################################
-
-//###############################
 interface ApiKeysPageProps {
   params: Promise<{ account: string }>;
   searchParams: Promise<{ page?: string; query?: string }>;
@@ -44,12 +27,13 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
   const { account } = use(props.params);
   const { page: pageParam, query = '' } = use(props.searchParams);
   const page = Number(pageParam ?? '1');
-const { data: data, pageSize, pageCount } = use(
-  service.getApiKeys({
-    accountSlug: account,
-    page,
-    query,
-  }),
+  const { data: data, pageSize, pageCount } = use(
+    service.getApiKeys({
+      accountSlug: account,
+      // accountId: account,
+      page,
+      query,
+    }),
 );
   return (
     <>
@@ -78,7 +62,7 @@ const { data: data, pageSize, pageCount } = use(
                 <CreateApiKeyModal />
             </div>
         </div>
-        <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
+        {/* <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
             <PoolAllowlist
                 models={[
                     'gpt-4.1-mini',
@@ -92,12 +76,12 @@ const { data: data, pageSize, pageCount } = use(
                 exportHref={`/${account}/settings/api-keys/export`}
                 />
             <div>
-            {/* <Link href={`/${account}/settings/api-keys/export`}>
+            <Link href={`/${account}/settings/api-keys/export`}>
               <Button variant="outline">Download Excel File</Button>
-            </Link> */}
+            </Link>
  
           </div>
-        </div>
+        </div> */}
         <hr className="border-t-1 border-gray-400 my-4"></hr>
 
         {/* database table */}

@@ -49,7 +49,7 @@
 //       header: 'Allowed Models',
 //       cell({ row }) {
 //         const apiInfo = row.original;
-//         return '—';
+//         return apiInfo.allowed_models;
 //       },
 //     },
 //     {
@@ -188,7 +188,8 @@ import {
 } from '@kit/ui/alert-dialog';
 
 
-
+import { ExclamationTriangleIcon } from '@radix-ui/react-icons';
+import { Alert, AlertDescription, AlertTitle } from '@kit/ui/alert';
 
 
 import {
@@ -218,18 +219,27 @@ export function ApiKeysDataTable(props: {
   const router = useRouter();
 
   // remove
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const [busyId, setBusyId] = useState<string | null>(null);
   async function handleRemove(id: string) {
-    if (!confirm('Remove this API key?')) return;
     setBusyId(id);
+    setErrorMessage(null);
+
     const { error } = await supabase
       .from('openai_api_configs')
       .delete()
       .eq('id', id);
+
     setBusyId(null);
-    if (error) return alert(error.message);
+
+    if (error) {
+      setErrorMessage(error.message);
+      return;
+    }
     router.refresh();
   }
+
 
   // edit
   const [editing, setEditing] = useState<APIKeysRow | null>(null);
@@ -249,13 +259,28 @@ export function ApiKeysDataTable(props: {
       })
       .eq('id', id);
     setSaving(false);
-    if (error) return alert(error.message);
+
+    if (error) {
+      setErrorMessage(error.message);
+    }
     setEditing(null);
     router.refresh();
   }
 
   return (
-    <>
+        <>
+        {errorMessage && (
+        <Alert variant={'warning'} className="mb-4">
+          <ExclamationTriangleIcon className="h-5 w-5" />
+
+          <AlertTitle>
+            <span>Failed Action</span>
+          </AlertTitle>
+
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      )}
+
       <DataTable
         {...props}
         columns={getColumns({
@@ -348,7 +373,7 @@ function getColumns(ctx: {
 }): ColumnDef<APIKeysRow>[] {
   return [
     { header: 'Display Name', cell: ({ row }) => row.original.display_name },
-    { header: 'Allowed Models', cell: () => '—' },
+    { header: 'Allowed Models', cell: ({row}) => row.original.allowed_models },
     {
       header: 'Custom API URL',
       cell: ({ row }) => {
@@ -389,29 +414,42 @@ function getColumns(ctx: {
                   <DropdownMenuItem onClick={() => ctx.onEdit(row.original)}>
                     Edit
                   </DropdownMenuItem>
-                  <DropdownMenuItem
+                  {/* <DropdownMenuItem
                     className="text-red-600"
                     onClick={() => ctx.onRemove(id)}
                   > Remove
+                  </DropdownMenuItem> */}
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <DropdownMenuItem
+                        className="text-red-600"
+                        onSelect={(e) => e.preventDefault()}
+                      >
+                        Remove
+                      </DropdownMenuItem>
+                    </AlertDialogTrigger>
 
-                    {/* <AlertDialog>
-                      <AlertDialogTrigger asChild>Remove
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete your
-                            account and remove your data from our servers.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction>Continue</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog> */}
-                  </DropdownMenuItem>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action cannot be undone. This will permanently delete your API Key.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-red-600 hover:bg-red-700"
+                          onClick={() => ctx.onRemove(id)}
+                        >
+                          Yes, delete it
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+
+
+                  
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
