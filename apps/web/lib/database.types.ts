@@ -270,6 +270,41 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          attachment_url: string | null
+          author: Database["public"]["Enums"]["message_author"]
+          content: string
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        Insert: {
+          attachment_url?: string | null
+          author: Database["public"]["Enums"]["message_author"]
+          content: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          attachment_url?: string | null
+          author?: Database["public"]["Enums"]["message_author"]
+          content?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nonces: {
         Row: {
           client_token: string
@@ -1160,6 +1195,7 @@ export type Database = {
         | "tickets.update"
         | "tickets.delete"
       billing_provider: "stripe" | "lemon-squeezy" | "paddle"
+      message_author: "customer" | "support"
       notification_channel: "in_app" | "email"
       notification_type: "info" | "warning" | "error"
       payment_status: "pending" | "succeeded" | "failed"
@@ -1851,6 +1887,7 @@ export const Constants = {
         "tickets.delete",
       ],
       billing_provider: ["stripe", "lemon-squeezy", "paddle"],
+      message_author: ["customer", "support"],
       notification_channel: ["in_app", "email"],
       notification_type: ["info", "warning", "error"],
       payment_status: ["pending", "succeeded", "failed"],
