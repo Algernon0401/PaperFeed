@@ -64,16 +64,16 @@ const { data: data, pageSize, pageCount } = use(
                 <p className="text-muted-foreground text-xs">Manage OpenAI-compatible API keys and model allowlists.</p>
             </div>
             <div className="flex gap-2">
-                <Link href={`/${account}/settings/api-keys/access`}>
+                {/* <Link href={`/${account}/settings/api-keys/access`}>
                     <Button variant="outline">Manage API access</Button>
-                </Link>
+                </Link> */}
                 <Link href={`/${account}/settings/api-keys/models`}>
                     <Button variant="outline">Manage models</Button>
                 </Link>
                 <CreateApiKeyModal />
             </div>
         </div>
-        <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
+        {/* <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
             <PoolAllowlist
                 models={[
                     'gpt-4.1-mini',
@@ -91,7 +91,7 @@ const { data: data, pageSize, pageCount } = use(
               <Button variant="outline">Download Excel File</Button>
             </Link>
           </div>
-        </div>
+        </div> */}
         <hr className="border-t-1 border-gray-400 my-4"></hr>
 
         {/* database table */}
