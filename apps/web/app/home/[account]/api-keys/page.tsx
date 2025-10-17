@@ -14,6 +14,9 @@ import { ApiKeysDataTable } from './_components/apikeys-data-table';
 import { PoolAllowlist } from './_components/pool-allowlist';
 import { CreateApiKeyModal } from '~/components/create-api-key-modal'
 
+import { ManageApiAccessModal } from './_components/manage-api-access-button';
+import { ManageModelsModal } from './_components/manage-models-modal';
+
 
 interface ApiKeysPageProps {
   params: Promise<{ account: string }>;
@@ -53,12 +56,12 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
                 <p className="text-muted-foreground text-xs">Manage OpenAI-compatible API keys and model allowlists.</p>
             </div>
             <div className="flex gap-2">
-                <Link href={`/${account}/settings/api-keys/access`}>
+                <ManageApiAccessModal accountId={account} canEdit={true /* 暂时写死，后面接角色判断 */}>
                     <Button variant="outline">Manage API access</Button>
-                </Link>
-                <Link href={`/${account}/settings/api-keys/models`}>
+                </ManageApiAccessModal>
+                <ManageModelsModal accountId={account} canEdit={true /* 先写死，接后端后按角色控制 */}>
                     <Button variant="outline">Manage models</Button>
-                </Link>
+                </ManageModelsModal>
                 <CreateApiKeyModal />
             </div>
         </div>
