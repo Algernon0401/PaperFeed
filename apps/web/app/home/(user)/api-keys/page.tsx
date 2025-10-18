@@ -66,10 +66,10 @@ const { data: data, pageSize, pageCount } = use(
             <div className="flex gap-2">
                 {/* <Link href={`/${account}/settings/api-keys/access`}>
                     <Button variant="outline">Manage API access</Button>
-                </Link> */}
+                </Link>
                 <Link href={`/${account}/settings/api-keys/models`}>
                     <Button variant="outline">Manage models</Button>
-                </Link>
+                </Link> */}
                 <CreateApiKeyModal />
             </div>
         </div>

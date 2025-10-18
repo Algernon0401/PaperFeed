@@ -1,3 +1,162 @@
+// 'use client';
+
+// import Link from 'next/link';
+
+// import { ColumnDef } from '@tanstack/react-table';
+// import { Button } from '@kit/ui/button';
+// import { DataTable } from '@kit/ui/enhanced-data-table';
+
+// import { Tables } from '~/lib/database.types';
+// import { APIKeysStatusBadge } from './apikeys-status-badge';
+
+// import { EllipsisVertical } from 'lucide-react';
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuGroup,
+//   DropdownMenuItem,
+//   DropdownMenuLabel,
+//   DropdownMenuTrigger,
+// } from '@kit/ui/dropdown-menu';
+
+// // type APIKeysInfo = Tables<'openai_api_configs'>;
+// type APIKeysRow = Tables<'openai_api_configs'>;
+
+// export function ApiKeysDataTable(props: {
+//   data: APIKeysRow[];
+//   pageSize: number;
+//   pageIndex: number;
+//   pageCount: number;
+// }) {
+//   return <DataTable {...props} columns={getColumns()} />;
+// }
+
+// function getColumns(): ColumnDef<APIKeysRow>[] {
+//   return [
+//     {
+//       header: 'Display Name',
+//       cell({ row }) {
+//         const apiInfo = row.original;
+//         return apiInfo.display_name; 
+//         // (
+//           // <Link className={'hover:underline'} href={`tickets/${apiInfo.id}`}>
+//           //   {apiInfo.title}
+//           // </Link>
+//         // );
+//       },
+//     },
+//     {
+//       header: 'Allowed Models',
+//       cell({ row }) {
+//         const apiInfo = row.original;
+//         return apiInfo.allowed_models;
+//       },
+//     },
+//     {
+//       header: 'Custom API URL',
+//       cell({ row }) {
+//         const customURL = row.original.custom_api_url; 
+//         // return apiInfo.custom_api_url; 
+//         return customURL ? (
+//       <a
+//         href={customURL}
+//         target="_blank"
+//         rel="noopener noreferrer"
+//         className="text-blue-600 underline hover:text-blue-800"
+//       >
+//         {customURL}
+//       </a>
+//     ) : (
+//       <span className="text-muted-foreground">—</span>
+//     );
+//       },
+//     },
+//     // {
+//     //   header: 'Priority',
+//     //   cell: ({ row }) => row.original.priority,
+//     //   meta: { className: 'text-center' }, 
+//     // },
+//     {
+//       id: 'priority',
+//       header: () => (
+//         <div className="flex w-full items-center justify-center">Priority</div>
+//       ),
+//       cell: ({ row }) => (
+//         <div className="w-full text-center tabular-nums">
+//           {row.original.priority}
+//         </div>
+//       ),
+//     },  
+//     {
+//       header: 'Connectivity',
+//       cell({ row }) {
+//         const apiInfo = row.original;
+//         return <APIKeysStatusBadge status={apiInfo.status} />;
+//       },
+//     },
+//     {
+//       header: 'Updated At',
+//       cell({ row }) {
+//         const apiInfo = row.original;
+//         const date = new Date(apiInfo.updated_at);
+
+//         return getDateString(date);
+//       },
+//     },
+//     {
+//       id: 'actions',
+//       header: () => <div className=""></div>,
+//       cell: ({ row }) => {
+//         return (
+//           <div className={'flex justify-end'}>
+//             <DropdownMenu>
+//               <DropdownMenuTrigger asChild>
+//                 <Button variant={'outline'} size={'icon'}>
+//                   <EllipsisVertical className={'h-4'} />
+//                 </Button>
+//               </DropdownMenuTrigger>
+
+//               <DropdownMenuContent align={'end'}>
+//                 <DropdownMenuGroup>
+
+//                   <DropdownMenuItem>
+//                     <Link
+//                       className={'h-full w-full'}
+//                       href={`#`}
+//                     >
+//                       Edit
+//                     </Link>
+//                   </DropdownMenuItem>
+
+//                   <DropdownMenuItem>
+//                     <Link
+//                       className={'h-full w-full'}
+//                       href={`#`}
+//                     >
+//                       Remove
+//                     </Link>
+//                   </DropdownMenuItem>
+                  
+//                 </DropdownMenuGroup>
+//               </DropdownMenuContent>
+//             </DropdownMenu>
+//           </div>
+//         );
+//       },
+//     },
+
+//   ];
+// }
+
+// function getDateString(date: Date) {
+//   const day = date.toLocaleDateString();
+//   const time = date.toLocaleTimeString();
+
+//   return `${day} - ${time}`;
+// }
+
+
+
 'use client';
 
 import { useState } from 'react';
@@ -13,6 +172,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup,
   DropdownMenuItem, DropdownMenuTrigger,
 } from '@kit/ui/dropdown-menu';
+
+
 
 import {
   AlertDialog,
@@ -87,7 +248,7 @@ export function ApiKeysDataTable(props: {
   async function handleSaveEdit() {
     if (!editing) return;
     setSaving(true);
-    const { id, display_name, custom_api_url, priority, status } = editing;
+    const { id, display_name, custom_api_url, priority, status, allowed_models } = editing;
     const { error } = await supabase
       .from('openai_api_configs')
       .update({
@@ -95,6 +256,7 @@ export function ApiKeysDataTable(props: {
         custom_api_url,
         priority,
         status,
+        allowed_models,
       })
       .eq('id', id);
     setSaving(false);
@@ -188,6 +350,24 @@ export function ApiKeysDataTable(props: {
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="grid gap-2">
+                <Label>Allowed Models</Label>
+                <Input
+                  placeholder="gpt-4, gpt-3.5, codex-mini-latest"
+                  value={editing.allowed_models?.join(', ') ?? ''}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      allowed_models: e.target.value
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter((s) => s.length > 0),
+                    })
+                  }
+                />
+              </div>         
+
             </div>
           )}
 
@@ -212,7 +392,10 @@ function getColumns(ctx: {
 }): ColumnDef<APIKeysRow>[] {
   return [
     { header: 'Display Name', cell: ({ row }) => row.original.display_name },
-    { header: 'Allowed Models', cell: ({row}) => row.original.allowed_models },
+    { header: 'Allowed Models', cell: ({row}) => {
+      const models = row.original.allowed_models;
+      return Array.isArray(models) ? models.join(', ') : '';
+    }},
     {
       header: 'Custom API URL',
       cell: ({ row }) => {
@@ -300,8 +483,11 @@ function getColumns(ctx: {
 }
 
 function getDateString(date: Date) {
-  const day = date.toLocaleDateString();
-  const time = date.toLocaleTimeString();
+  // const day = date.toLocaleDateString();
+  // const time = date.toLocaleTimeString();
+  const day = date.toLocaleDateString('en-GB', { timeZone: 'UTC' });
+  const time = date.toLocaleTimeString('en-GB', { timeZone: 'UTC', hour12: false });
+
 
   return `${day} - ${time}`;
 }

@@ -56,35 +56,9 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
                 <p className="text-muted-foreground text-xs">Manage OpenAI-compatible API keys and model allowlists.</p>
             </div>
             <div className="flex gap-2">
-                <ManageApiAccessModal accountId={account} canEdit={true /* 暂时写死，后面接角色判断 */}>
-                    <Button variant="outline">Manage API access</Button>
-                </ManageApiAccessModal>
-                <ManageModelsModal accountId={account} canEdit={true /* 先写死，接后端后按角色控制 */}>
-                    <Button variant="outline">Manage models</Button>
-                </ManageModelsModal>
                 <CreateApiKeyModal />
             </div>
         </div>
-        {/* <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
-            <PoolAllowlist
-                models={[
-                    'gpt-4.1-mini',
-                    'gpt-4.1',
-                    'gpt-4o-mini',
-                    'gpt-4o',
-                    'o4-mini',
-                    'o4',
-                    'gpt-3.5-turbo',
-                ]}
-                exportHref={`/${account}/settings/api-keys/export`}
-                />
-            <div>
-            <Link href={`/${account}/settings/api-keys/export`}>
-              <Button variant="outline">Download Excel File</Button>
-            </Link>
- 
-          </div>
-        </div> */}
         <hr className="border-t-1 border-gray-400 my-4"></hr>
 
         {/* database table */}
