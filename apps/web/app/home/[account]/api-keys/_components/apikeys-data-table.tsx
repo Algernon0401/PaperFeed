@@ -53,9 +53,10 @@ export function ApiKeysDataTable(props: {
   pageSize: number;
   pageIndex: number;
   pageCount: number;
+  isOwner?: boolean;
 }) {
   const router = useRouter();
-
+  const { isOwner = false } = props;
   // remove
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -125,6 +126,7 @@ export function ApiKeysDataTable(props: {
           onEdit: (row) => setEditing(row),
           onRemove: handleRemove,
           busyId,
+          isOwner,
         })}
       />
 
@@ -226,6 +228,8 @@ function getColumns(ctx: {
   onEdit: (row: APIKeysRow) => void;
   onRemove: (id: string) => void;
   busyId: string | null;
+  isOwner: boolean;
+
 }): ColumnDef<APIKeysRow>[] {
   return [
     { header: 'Display Name', cell: ({ row }) => row.original.display_name },
@@ -254,12 +258,14 @@ function getColumns(ctx: {
         const date = new Date(row.original.updated_at);
         return getDateString(date);
     } },
+    
     {
       id: 'actions',
       header: () => <div />,
       cell: ({ row }) => {
         const id = row.original.id;
         const removing = ctx.busyId === id;
+        if (!ctx.isOwner) return <div />;
         return (
           <div className="flex justify-end">
             <DropdownMenu>
@@ -273,11 +279,6 @@ function getColumns(ctx: {
                   <DropdownMenuItem onClick={() => ctx.onEdit(row.original)}>
                     Edit
                   </DropdownMenuItem>
-                  {/* <DropdownMenuItem
-                    className="text-red-600"
-                    onClick={() => ctx.onRemove(id)}
-                  > Remove
-                  </DropdownMenuItem> */}
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <DropdownMenuItem
