@@ -79,11 +79,9 @@ export default async function ApiKeysPage(props: ApiKeysPageProps) {
                   {/* <Link href={`/${account}/settings/api-keys/access`}>
                       <Button variant="outline">Manage API access</Button>
                   </Link> */}
-
                   {/* <Link href={`/settings/api-keys/models`}>
                       <Button variant="outline">Manage models</Button>
                   </Link> */}
-
                   <CreateApiKeyModal accountId={accountId} />
               </div>
             </div>

@@ -41,6 +41,7 @@ class ApiKeysService {
       .from('openai_api_configs')
       .select('*', { count: 'exact' }) 
       .eq('account_id', targetAccountId) 
+
       .order('created_at', { ascending: false })
       .range(startOffset, endOffset);
 
