@@ -1,18 +1,19 @@
-
 import { use } from 'react';
-import Link from 'next/link';
 
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
-import { Button } from '@kit/ui/button';
 import { AppBreadcrumbs } from '@kit/ui/app-breadcrumbs';
-import { DataTable } from '@kit/ui/enhanced-data-table';
 import { Card } from '@kit/ui/card';
+// import { Button } from '@kit/ui/button';
+// import { DataTable } from '@kit/ui/enhanced-data-table';
 
 import { createApiKeysService } from '~/lib/server/api-keys/api-keys.service';
 import { ApiKeysDataTable } from './_components/apikeys-data-table';
-import { PoolAllowlist } from './_components/pool-allowlist';
 import { CreateApiKeyModal } from '~/components/create-api-key-modal'
+// import { PoolAllowlist } from './_components/pool-allowlist';
+
+// import { ManageApiAccessModal } from './_components/manage-api-access-button';
+// import { ManageModelsModal } from './_components/manage-models-modal';
 
 
 interface ApiKeysPageProps {
@@ -34,7 +35,36 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
       page,
       query,
     }),
-);
+  );
+  // Check role and display
+  const { data: authData } = use(client.auth.getUser());
+  const userId = authData?.user?.id ?? null;
+
+  const { data: acc } = use(
+    client
+      .from('accounts')
+      .select('id, is_personal_account, primary_owner_user_id')
+      .eq('slug', account)
+      .maybeSingle()
+  );
+  let isOwner = false;
+  if (acc && userId) {
+    if (acc.is_personal_account) {
+      isOwner = acc.primary_owner_user_id === userId;
+    } else {
+      const { data: membership } = use(
+        client
+          .from('accounts_memberships')
+          .select('account_role')
+          .eq('account_id', acc.id)
+          .eq('user_id', userId)
+          .maybeSingle()
+      );
+      isOwner = (membership?.account_role?.toLowerCase?.() === 'owner');
+    }
+  }
+
+
   return (
     <>
 
@@ -53,35 +83,10 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
                 <p className="text-muted-foreground text-xs">Manage OpenAI-compatible API keys and model allowlists.</p>
             </div>
             <div className="flex gap-2">
-                <Link href={`/${account}/settings/api-keys/access`}>
-                    <Button variant="outline">Manage API access</Button>
-                </Link>
-                <Link href={`/${account}/settings/api-keys/models`}>
-                    <Button variant="outline">Manage models</Button>
-                </Link>
-                <CreateApiKeyModal />
+                {/* <CreateApiKeyModal /> */}
+                {isOwner && <CreateApiKeyModal />}
             </div>
         </div>
-        {/* <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
-            <PoolAllowlist
-                models={[
-                    'gpt-4.1-mini',
-                    'gpt-4.1',
-                    'gpt-4o-mini',
-                    'gpt-4o',
-                    'o4-mini',
-                    'o4',
-                    'gpt-3.5-turbo',
-                ]}
-                exportHref={`/${account}/settings/api-keys/export`}
-                />
-            <div>
-            <Link href={`/${account}/settings/api-keys/export`}>
-              <Button variant="outline">Download Excel File</Button>
-            </Link>
- 
-          </div>
-        </div> */}
         <hr className="border-t-1 border-gray-400 my-4"></hr>
 
         {/* database table */}
@@ -91,6 +96,7 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
             pageCount={pageCount}
             pageSize={pageSize}
             data={data}
+            isOwner={isOwner}
         />
         </Card>
         </div>
