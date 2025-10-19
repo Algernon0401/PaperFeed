@@ -1,12 +1,10 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { enhanceAction } from '@kit/next/actions';
 
-// 接收前端字段
 const CreateApiKeySchema = z.object({
   name: z.string().min(1, 'Key name is required'),
   priority: z.number().int().min(0),
@@ -14,52 +12,42 @@ const CreateApiKeySchema = z.object({
   apiKey: z.string().min(1),
   allowedModels: z.array(z.string()),
   notes: z.string().optional(),
-  accountSlug: z.string(),
+  accountId: z.string().uuid(),
 });
 
 export const createApiKeyAction = enhanceAction(
   async (params, user) => {
     const client = getSupabaseServerClient();
 
-    const { data: account, error: accountError } = await client
-      .from('accounts')
-      .select('id')
-      .eq('slug', params.accountSlug)
-      .single();
-
-    if (accountError || !account) {
-      throw new Error(`Account not found: ${params.accountSlug}`);
-    }
-    
-    // 注入数据库
+    // 在 insert 语句中直接使用传入的 accountId
     const { error: insertError } = await client.from('openai_api_configs').insert({
       display_name: params.name,
-      api_key: params.apiKey, // 使用用户提供的 Key
+      api_key: params.apiKey,
       created_by: user.id,
-      account_id: account.id,
+      account_id: params.accountId,
       custom_api_url: params.customApiUrl,
       priority: params.priority,
       notes: params.notes,
-      allowed_models: params.allowedModels,
+      allowed_models: params.allowedModels, // 确保数据库中有此列
     });
 
     if (insertError) {
-      if (insertError.code === '23505') { // unique_violation 可能是 api_key 重复
+      if (insertError.code === '23505') {
         throw new Error('This API key already exists in the system.');
       }
-      
-      throw insertError;
-    }
 
-    revalidatePath(`/home/${params.accountSlug}/settings/api-keys`);
+      console.error('Error inserting API key:', insertError); // 添加日志记录
+      throw new Error(`Failed to create API key: ${insertError.message}`);
+    }
 
     return {
       success: true,
       message: 'API Key created successfully!',
     };
   },
+  // enhanceAction 的配置
   {
-    schema: CreateApiKeySchema,
-    auth: true,
+    schema: CreateApiKeySchema, // 使用更新后的 Schema 进行验证
+    auth: true, // 要求用户必须登录
   },
 );
