@@ -12,6 +12,7 @@ class ApiKeysService {
 
   async getApiKeys(params: {
     accountId: string;
+    accountSlug?:string;
     page: number;
     limit?: number;
     query?: string;
@@ -20,10 +21,26 @@ class ApiKeysService {
     const startOffset = (params.page - 1) * limit;
     const endOffset = startOffset + limit - 1; 
 
+    let targetAccountId = params.accountId;
+    if (params.accountSlug?.trim()) {
+    const slug = params.accountSlug.trim();
+    const { data: acc, error: accErr } = await this.client
+      .from('accounts')
+      .select('id')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    if (accErr) throw accErr;
+    if (!acc) {
+        targetAccountId = params.accountId;
+    }else{
+        targetAccountId = acc.id;
+    }}
+
     let query = this.client
       .from('openai_api_configs')
       .select('*', { count: 'exact' }) 
-      .eq('account_id', params.accountId) 
+      .eq('account_id', targetAccountId) 
       .order('created_at', { ascending: false })
       .range(startOffset, endOffset);
 

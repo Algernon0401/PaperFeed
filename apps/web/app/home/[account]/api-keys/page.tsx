@@ -6,12 +6,11 @@ import { AppBreadcrumbs } from '@kit/ui/app-breadcrumbs';
 import { Card } from '@kit/ui/card';
 // import { Button } from '@kit/ui/button';
 // import { DataTable } from '@kit/ui/enhanced-data-table';
-
+import { requireUserInServerComponent } from '~/lib/server/require-user-in-server-component';
 import { createApiKeysService } from '~/lib/server/api-keys/api-keys.service';
 import { ApiKeysDataTable } from './_components/apikeys-data-table';
 import { CreateApiKeyModal } from '~/components/create-api-key-modal'
 // import { PoolAllowlist } from './_components/pool-allowlist';
-
 // import { ManageApiAccessModal } from './_components/manage-api-access-button';
 // import { ManageModelsModal } from './_components/manage-models-modal';
 
@@ -31,7 +30,7 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
   const { data: data, pageSize, pageCount } = use(
     service.getApiKeys({
       accountSlug: account,
-      // accountId: account,
+      accountId: account,
       page,
       query,
     }),
@@ -84,7 +83,7 @@ export default function ApiKeysPage(props: ApiKeysPageProps) {
             </div>
             <div className="flex gap-2">
                 {/* <CreateApiKeyModal /> */}
-                {isOwner && <CreateApiKeyModal />}
+                {isOwner && <CreateApiKeyModal accountId={account} />}
             </div>
         </div>
         <hr className="border-t-1 border-gray-400 my-4"></hr>
