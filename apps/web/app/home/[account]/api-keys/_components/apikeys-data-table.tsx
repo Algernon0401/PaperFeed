@@ -38,8 +38,10 @@ import { Input } from '@kit/ui/input';
 import { Label } from '@kit/ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@kit/ui/select';
 import { APIKeysStatusBadge } from './apikeys-status-badge';
-// import { rawListeners } from 'process';
-// import Link from 'next/link';
+
+import { updateApiKeyAction } from '~/lib/server/api-keys/api-keys-update-action';
+import { deleteApiKeyAction } from '~/lib/server/api-keys/api-keys-delete-action';
+
 
 type APIKeysRow = Tables<'openai_api_configs'>;
 
@@ -57,53 +59,55 @@ export function ApiKeysDataTable(props: {
 }) {
   const router = useRouter();
   const { isOwner = false } = props;
-  // remove
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // remove
   const [busyId, setBusyId] = useState<string | null>(null);
+
   async function handleRemove(id: string) {
+  try {
     setBusyId(id);
     setErrorMessage(null);
 
-    const { error } = await supabase
-      .from('openai_api_configs')
-      .delete()
-      .eq('id', id);
+    await deleteApiKeyAction({ id });
 
-    setBusyId(null);
-
-    if (error) {
-      setErrorMessage(error.message);
-      return;
-    }
     router.refresh();
+  } catch (error) {
+    console.error('Delete API key error:', error);
+    setErrorMessage((error as Error).message || 'Failed to delete API key.');
+  } finally {
+    setBusyId(null);
+  }
   }
 
   // edit
   const [editing, setEditing] = useState<APIKeysRow | null>(null);
   const [saving, setSaving] = useState(false);
-
+  
   async function handleSaveEdit() {
     if (!editing) return;
-    setSaving(true);
-    const { id, display_name, custom_api_url, priority, status, allowed_models } = editing;
-    const { error } = await supabase
-      .from('openai_api_configs')
-      .update({
-        display_name,
-        custom_api_url,
-        priority,
-        status,
-        allowed_models,
-      })
-      .eq('id', id);
-    setSaving(false);
 
-    if (error) {
-      setErrorMessage(error.message);
+    try {
+      setSaving(true);
+      setErrorMessage(null);
+      // 调用 Server Action 进行更新（安全，带身份验证）
+      await updateApiKeyAction({
+        id: editing.id,
+        display_name: editing.display_name ?? '',
+        custom_api_url: editing.custom_api_url ?? '',
+        priority: editing.priority ?? 0,
+        status: editing.status ?? 'inactive',
+        allowed_models: editing.allowed_models ?? [],
+      });
+
+      router.refresh();
+    } catch (error) {
+      console.error('Update API key error:', error);
+      setErrorMessage((error as Error).message || 'Failed to update API key.');
+    } finally {
+      setSaving(false);
+      setEditing(null);
     }
-    setEditing(null);
-    router.refresh();
   }
 
   return (
