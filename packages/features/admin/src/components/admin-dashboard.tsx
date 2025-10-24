@@ -58,7 +58,7 @@ export async function AdminDashboard() {
 
         <CardContent>
           <div className={'flex justify-between'}>
-            <Figure>{data.subscriptions}</Figure>
+            <Figure>{data.ConnAPIKeys}</Figure>
           </div>
         </CardContent>
       </Card>

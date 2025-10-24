@@ -114,7 +114,8 @@ export class AdminDashboardService {
         return response.count;
       });
 
-    const [subscriptions, trials, accounts, teamAccounts] = await Promise.all([
+    const [ConnAPIKeys,subscriptions, trials, accounts, teamAccounts] = await Promise.all([
+      ConnAPIKeyPromise,
       subscriptionsPromise,
       trialsPromise,
       accountsPromise,
@@ -122,6 +123,7 @@ export class AdminDashboardService {
     ]);
 
     return {
+      ConnAPIKeys,
       subscriptions,
       trials,
       accounts,

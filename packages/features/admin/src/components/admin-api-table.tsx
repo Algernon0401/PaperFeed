@@ -4,24 +4,26 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
 import { ColumnDef } from '@tanstack/react-table';
 import { EllipsisVertical } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Tables } from '@kit/supabase/database';
-import { Button } from '@kit/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@kit/ui/dropdown-menu';
+
+// import { Button } from '@kit/ui/button';
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuGroup,
+//   DropdownMenuItem,
+//   DropdownMenuLabel,
+//   DropdownMenuTrigger,
+// } from '@kit/ui/dropdown-menu';
 import { DataTable } from '@kit/ui/enhanced-data-table';
 import { Form, FormControl, FormField, FormItem } from '@kit/ui/form';
-import { If } from '@kit/ui/if';
+// import { If } from '@kit/ui/if';
 import { Input } from '@kit/ui/input';
 import {
   Select,
@@ -33,12 +35,16 @@ import {
   SelectValue,
 } from '@kit/ui/select';
 
-import { AdminDeleteAccountDialog } from './admin-delete-account-dialog';
-import { AdminDeleteUserDialog } from './admin-delete-user-dialog';
-import { AdminImpersonateUserDialog } from './admin-impersonate-user-dialog';
-import { AdminResetPasswordDialog } from './admin-reset-password-dialog';
+// import { AdminDeleteAccountDialog } from './admin-delete-account-dialog';
+// import { AdminDeleteUserDialog } from './admin-delete-user-dialog';
+// import { AdminImpersonateUserDialog } from './admin-impersonate-user-dialog';
+// import { AdminResetPasswordDialog } from './admin-reset-password-dialog';
 
 type Account = Tables<'accounts'>;
+type AccountWithCount = Account & {
+  openai_key_count?: { count: number }[];
+  keyCount?: number;
+};
 
 const FiltersSchema = z.object({
   type: z.enum(['all', 'team', 'personal']),
@@ -47,7 +53,8 @@ const FiltersSchema = z.object({
 
 export function AdminAPITable(
   props: React.PropsWithChildren<{
-    data: Account[];
+    // data: Account[];
+    data: AccountWithCount[];
     pageCount: number;
     pageSize: number;
     page: number;
@@ -56,10 +63,11 @@ export function AdminAPITable(
       query: string;
     };
   }>,
+
 ) {
   return (
-    <div className={'flex flex-col space-y-4'}>
-      <div className={'flex justify-end'}>
+    <div className={'flex flex-col space-y-4 pt-4'}>
+      <div className={'flex space-between'}>
         <AccountsTableFilters filters={props.filters} />
       </div>
 
@@ -106,87 +114,99 @@ function AccountsTableFilters(props: {
   return (
     <Form {...form}>
       <form
-        className={'flex gap-2.5'}
+        className={'flex items-center gap-2.5 w-full'}
         onSubmit={form.handleSubmit((data) => onSubmit(data))}
       >
-        <Select
-          value={form.watch('type')}
-          onValueChange={(value) => {
-            form.setValue(
-              'type',
-              value as z.infer<typeof FiltersSchema>['type'],
-              {
-                shouldValidate: true,
-                shouldDirty: true,
-                shouldTouch: true,
-              },
-            );
+          <div className="flex-1"> 
+          <FormField
+            name={'query'}
+            render={({ field }) => (
+              <FormItem>
+                <FormControl className={'w-full min-w-36 md:min-w-80'}>
+                  <Input
+                    data-test={'admin-accounts-table-filter-input'}
+                    className={'w-full'}
+                    placeholder={`Search account...`}
+                    {...field}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          </div>
+          <Select
+            value={form.watch('type')}
+            onValueChange={(value) => {
+              form.setValue(
+                'type',
+                value as z.infer<typeof FiltersSchema>['type'],
+                {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                  shouldTouch: true,
+                },
+              );
 
-            return onSubmit(form.getValues());
-          }}
-        >
-          <SelectTrigger>
+              return onSubmit(form.getValues());
+            }}
+          >      
+          <SelectTrigger className="w-44">
             <SelectValue placeholder={'Account Type'} />
           </SelectTrigger>
 
           <SelectContent>
             <SelectGroup>
               <SelectLabel>Account Type</SelectLabel>
-
               <SelectItem value={'all'}>All accounts</SelectItem>
               <SelectItem value={'team'}>Team</SelectItem>
               <SelectItem value={'personal'}>Personal</SelectItem>
             </SelectGroup>
           </SelectContent>
         </Select>
-
-        <FormField
-          name={'query'}
-          render={({ field }) => (
-            <FormItem>
-              <FormControl className={'w-full min-w-36 md:min-w-80'}>
-                <Input
-                  data-test={'admin-accounts-table-filter-input'}
-                  className={'w-full'}
-                  placeholder={`Search account...`}
-                  {...field}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
       </form>
     </Form>
   );
 }
 
-function getColumns(): ColumnDef<Account>[] {
+// function getColumns(): ColumnDef<Account>[] {
+function getColumns():ColumnDef<AccountWithCount, unknown>[]  {
   return [
     {
       id: 'name',
       header: 'Name',
       cell: ({ row }) => {
-        return (
-          <Link
-            prefetch={false}
-            className={'hover:underline'}
-            href={`/admin/accounts/${row.original.id}`}
-          >
-            {row.original.name}
-          </Link>
-        );
+        // return (
+        //   <Link
+        //     prefetch={false}
+        //     className={'hover:underline'}
+        //     href={`/admin/accounts/${row.original.id}`}
+        //   >
+        //     {row.original.name}
+        //   </Link>
+        // );
+        return row.original.name;
       },
     },
-    // {
-    //   id: 'email',
-    //   header: 'Email',
-    //   accessorKey: 'email',
-    // },
     {
       id: 'type',
       header: 'Type',
       cell: ({ row }) => {
         return row.original.is_personal_account ? 'Personal' : 'Team';
+      },
+    },
+    {
+      id: 'id',
+      header: 'ID',
+      cell: ({ row }) => {
+        return row.original.id;
+      },
+    },
+    {
+      id: 'apiKeys',
+      header: 'API Keys',
+      cell: ({ row }) => {
+        const keyCount = row.original.openai_key_count?.[0]?.count ?? 0;
+        return keyCount;
       },
     },
     // {
@@ -199,68 +219,68 @@ function getColumns(): ColumnDef<Account>[] {
     //   header: 'Updated At',
     //   accessorKey: 'updated_at',
     // },
-    {
-      id: 'actions',
-      header: '',
-      cell: ({ row }) => {
-        const isPersonalAccount = row.original.is_personal_account;
-        const userId = row.original.id;
+    // {
+    //   id: 'actions',
+    //   header: '',
+    //   cell: ({ row }) => {
+    //     const isPersonalAccount = row.original.is_personal_account;
+    //     const userId = row.original.id;
 
-        return (
-          <div className={'flex justify-end'}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant={'outline'} size={'icon'}>
-                  <EllipsisVertical className={'h-4'} />
-                </Button>
-              </DropdownMenuTrigger>
+    //     return (
+    //       <div className={'flex justify-end'}>
+    //         <DropdownMenu>
+    //           <DropdownMenuTrigger asChild>
+    //             <Button variant={'outline'} size={'icon'}>
+    //               <EllipsisVertical className={'h-4'} />
+    //             </Button>
+    //           </DropdownMenuTrigger>
 
-              <DropdownMenuContent align={'end'}>
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+    //           <DropdownMenuContent align={'end'}>
+    //             <DropdownMenuGroup>
+    //               <DropdownMenuLabel>Actions</DropdownMenuLabel>
 
-                  <DropdownMenuItem>
-                    <Link
-                      className={'h-full w-full'}
-                      href={`/admin/accounts/${userId}`}
-                    >
-                      View
-                    </Link>
-                  </DropdownMenuItem>
+    //               <DropdownMenuItem>
+    //                 <Link
+    //                   className={'h-full w-full'}
+    //                   href={`/admin/accounts/${userId}`}
+    //                 >
+    //                   View
+    //                 </Link>
+    //               </DropdownMenuItem>
 
-                  <If condition={isPersonalAccount}>
-                    <AdminResetPasswordDialog userId={userId}>
-                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        Send Reset Password link
-                      </DropdownMenuItem>
-                    </AdminResetPasswordDialog>
+    //               <If condition={isPersonalAccount}>
+    //                 <AdminResetPasswordDialog userId={userId}>
+    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+    //                     Send Reset Password link
+    //                   </DropdownMenuItem>
+    //                 </AdminResetPasswordDialog>
 
-                    <AdminImpersonateUserDialog userId={userId}>
-                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        Impersonate User
-                      </DropdownMenuItem>
-                    </AdminImpersonateUserDialog>
+    //                 <AdminImpersonateUserDialog userId={userId}>
+    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+    //                     Impersonate User
+    //                   </DropdownMenuItem>
+    //                 </AdminImpersonateUserDialog>
 
-                    <AdminDeleteUserDialog userId={userId}>
-                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        Delete Personal Account
-                      </DropdownMenuItem>
-                    </AdminDeleteUserDialog>
-                  </If>
+    //                 <AdminDeleteUserDialog userId={userId}>
+    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+    //                     Delete Personal Account
+    //                   </DropdownMenuItem>
+    //                 </AdminDeleteUserDialog>
+    //               </If>
 
-                  <If condition={!isPersonalAccount}>
-                    <AdminDeleteAccountDialog accountId={row.original.id}>
-                      <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                        Delete Team Account
-                      </DropdownMenuItem>
-                    </AdminDeleteAccountDialog>
-                  </If>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        );
-      },
-    },
+    //               <If condition={!isPersonalAccount}>
+    //                 <AdminDeleteAccountDialog accountId={row.original.id}>
+    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+    //                     Delete Team Account
+    //                   </DropdownMenuItem>
+    //                 </AdminDeleteAccountDialog>
+    //               </If>
+    //             </DropdownMenuGroup>
+    //           </DropdownMenuContent>
+    //         </DropdownMenu>
+    //       </div>
+    //     );
+    //   },
+    // },
   ];
 }
