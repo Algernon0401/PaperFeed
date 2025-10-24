@@ -1,180 +1,18 @@
-// 'use client';
-
-// import Link from 'next/link';
-
-// import { ColumnDef } from '@tanstack/react-table';
-// import { Button } from '@kit/ui/button';
-// import { DataTable } from '@kit/ui/enhanced-data-table';
-
-// import { Tables } from '~/lib/database.types';
-// import { APIKeysStatusBadge } from './apikeys-status-badge';
-
-// import { EllipsisVertical } from 'lucide-react';
-// import {
-//   DropdownMenu,
-//   DropdownMenuContent,
-//   DropdownMenuGroup,
-//   DropdownMenuItem,
-//   DropdownMenuLabel,
-//   DropdownMenuTrigger,
-// } from '@kit/ui/dropdown-menu';
-
-// // type APIKeysInfo = Tables<'openai_api_configs'>;
-// type APIKeysRow = Tables<'openai_api_configs'>;
-
-// export function ApiKeysDataTable(props: {
-//   data: APIKeysRow[];
-//   pageSize: number;
-//   pageIndex: number;
-//   pageCount: number;
-// }) {
-//   return <DataTable {...props} columns={getColumns()} />;
-// }
-
-// function getColumns(): ColumnDef<APIKeysRow>[] {
-//   return [
-//     {
-//       header: 'Display Name',
-//       cell({ row }) {
-//         const apiInfo = row.original;
-//         return apiInfo.display_name; 
-//         // (
-//           // <Link className={'hover:underline'} href={`tickets/${apiInfo.id}`}>
-//           //   {apiInfo.title}
-//           // </Link>
-//         // );
-//       },
-//     },
-//     {
-//       header: 'Allowed Models',
-//       cell({ row }) {
-//         const apiInfo = row.original;
-//         return apiInfo.allowed_models;
-//       },
-//     },
-//     {
-//       header: 'Custom API URL',
-//       cell({ row }) {
-//         const customURL = row.original.custom_api_url; 
-//         // return apiInfo.custom_api_url; 
-//         return customURL ? (
-//       <a
-//         href={customURL}
-//         target="_blank"
-//         rel="noopener noreferrer"
-//         className="text-blue-600 underline hover:text-blue-800"
-//       >
-//         {customURL}
-//       </a>
-//     ) : (
-//       <span className="text-muted-foreground">—</span>
-//     );
-//       },
-//     },
-//     // {
-//     //   header: 'Priority',
-//     //   cell: ({ row }) => row.original.priority,
-//     //   meta: { className: 'text-center' }, 
-//     // },
-//     {
-//       id: 'priority',
-//       header: () => (
-//         <div className="flex w-full items-center justify-center">Priority</div>
-//       ),
-//       cell: ({ row }) => (
-//         <div className="w-full text-center tabular-nums">
-//           {row.original.priority}
-//         </div>
-//       ),
-//     },  
-//     {
-//       header: 'Connectivity',
-//       cell({ row }) {
-//         const apiInfo = row.original;
-//         return <APIKeysStatusBadge status={apiInfo.status} />;
-//       },
-//     },
-//     {
-//       header: 'Updated At',
-//       cell({ row }) {
-//         const apiInfo = row.original;
-//         const date = new Date(apiInfo.updated_at);
-
-//         return getDateString(date);
-//       },
-//     },
-//     {
-//       id: 'actions',
-//       header: () => <div className=""></div>,
-//       cell: ({ row }) => {
-//         return (
-//           <div className={'flex justify-end'}>
-//             <DropdownMenu>
-//               <DropdownMenuTrigger asChild>
-//                 <Button variant={'outline'} size={'icon'}>
-//                   <EllipsisVertical className={'h-4'} />
-//                 </Button>
-//               </DropdownMenuTrigger>
-
-//               <DropdownMenuContent align={'end'}>
-//                 <DropdownMenuGroup>
-
-//                   <DropdownMenuItem>
-//                     <Link
-//                       className={'h-full w-full'}
-//                       href={`#`}
-//                     >
-//                       Edit
-//                     </Link>
-//                   </DropdownMenuItem>
-
-//                   <DropdownMenuItem>
-//                     <Link
-//                       className={'h-full w-full'}
-//                       href={`#`}
-//                     >
-//                       Remove
-//                     </Link>
-//                   </DropdownMenuItem>
-                  
-//                 </DropdownMenuGroup>
-//               </DropdownMenuContent>
-//             </DropdownMenu>
-//           </div>
-//         );
-//       },
-//     },
-
-//   ];
-// }
-
-// function getDateString(date: Date) {
-//   const day = date.toLocaleDateString();
-//   const time = date.toLocaleTimeString();
-
-//   return `${day} - ${time}`;
-// }
-
-
-
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-import type { Tables } from '~/lib/database.types';
-import { ColumnDef } from '@tanstack/react-table';
 
+import { ColumnDef } from '@tanstack/react-table';
+import type { Tables } from '~/lib/database.types';
 import { Button } from '@kit/ui/button';
 import { DataTable } from '@kit/ui/enhanced-data-table';
-import { EllipsisVertical } from 'lucide-react';
+import { EllipsisVertical,TriangleAlert } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup,
   DropdownMenuItem, DropdownMenuTrigger,
 } from '@kit/ui/dropdown-menu';
-
-
-
 import {
   AlertDialog,
   AlertDialogAction,
@@ -186,11 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@kit/ui/alert-dialog';
-
-
-import { ExclamationTriangleIcon } from '@radix-ui/react-icons';
 import { Alert, AlertDescription, AlertTitle } from '@kit/ui/alert';
-
 
 import {
   Dialog, DialogContent, DialogHeader,
@@ -199,9 +33,12 @@ import {
 import { Input } from '@kit/ui/input';
 import { Label } from '@kit/ui/label';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@kit/ui/select';
-import Link from 'next/link';
+
 import { APIKeysStatusBadge } from './apikeys-status-badge';
-import { rawListeners } from 'process';
+import { updateApiKeyAction } from '~/lib/server/api-keys/api-keys-update-action';
+import { deleteApiKeyAction } from '~/lib/server/api-keys/api-keys-delete-action';
+
+
 
 type APIKeysRow = Tables<'openai_api_configs'>;
 
@@ -219,60 +56,60 @@ export function ApiKeysDataTable(props: {
   const router = useRouter();
 
   // remove
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [busyId, setBusyId] = useState<string | null>(null);
   async function handleRemove(id: string) {
+  try {
     setBusyId(id);
     setErrorMessage(null);
 
-    const { error } = await supabase
-      .from('openai_api_configs')
-      .delete()
-      .eq('id', id);
+    await deleteApiKeyAction({ id });
 
-    setBusyId(null);
-
-    if (error) {
-      setErrorMessage(error.message);
-      return;
-    }
     router.refresh();
+  } catch (error) {
+    console.error('Delete API key error:', error);
+    setErrorMessage((error as Error).message || 'Failed to delete API key.');
+  } finally {
+    setBusyId(null);
   }
-
+  }
 
   // edit
   const [editing, setEditing] = useState<APIKeysRow | null>(null);
   const [saving, setSaving] = useState(false);
-
+  
   async function handleSaveEdit() {
     if (!editing) return;
-    setSaving(true);
-    const { id, display_name, custom_api_url, priority, status, allowed_models } = editing;
-    const { error } = await supabase
-      .from('openai_api_configs')
-      .update({
-        display_name,
-        custom_api_url,
-        priority,
-        status,
-        allowed_models,
-      })
-      .eq('id', id);
-    setSaving(false);
 
-    if (error) {
-      setErrorMessage(error.message);
+    try {
+      setSaving(true);
+      setErrorMessage(null);
+      
+      await updateApiKeyAction({
+        id: editing.id,
+        display_name: editing.display_name ?? '',
+        custom_api_url: editing.custom_api_url ?? '',
+        priority: editing.priority ?? 0,
+        status: editing.status ?? 'inactive',
+        allowed_models: editing.allowed_models ?? [],
+      });
+
+      router.refresh();
+    } catch (error) {
+      console.error('Update API key error:', error);
+      setErrorMessage((error as Error).message || 'Failed to update API key.');
+    } finally {
+      setSaving(false);
+      setEditing(null);
     }
-    setEditing(null);
-    router.refresh();
   }
 
   return (
         <>
         {errorMessage && (
         <Alert variant={'warning'} className="mb-4">
-          <ExclamationTriangleIcon className="h-5 w-5" />
+          <TriangleAlert className="h-5 w-5" />
 
           <AlertTitle>
             <span>Failed Action</span>
