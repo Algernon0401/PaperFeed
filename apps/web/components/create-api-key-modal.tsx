@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { CheckIcon, FrownIcon } from 'lucide-react';
+import { CheckIcon, FrownIcon, Loader2 } from 'lucide-react';
 
 import { Button } from '@kit/ui/button';
 import {
@@ -30,7 +30,7 @@ import { Input } from '@kit/ui/input';
 import { Textarea } from '@kit/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@kit/ui/alert';
 
-import { createApiKeyAction } from '~/lib/server/api-keys/api-keys-server-actions';
+import { createApiKeyAction, testApiKeyAction } from '~/lib/server/api-keys/api-keys-server-actions';
 
 // 表单数据的 Zod Schema
 const CreateKeySchema = z.object({
@@ -79,15 +79,22 @@ type SubmissionStatus = {
   message: string;
 } | null;
 
+// 测试状态类型
+type TestStatus = {
+  state: 'idle' | 'loading' | 'success' | 'error';
+  message?: string;
+};
+
 interface CreateApiKeyFormProps {
   formId: string;
   accountId: string;
 }
 
 // 内部表单组件
-function CreateApiKeyForm({ formId, accountId }: CreateApiKeyFormProps) { // <<<--- 修改：接收 accountId
+function CreateApiKeyForm({ formId, accountId }: CreateApiKeyFormProps) { // 接收 accountId
   const router = useRouter();
-  const [status, setStatus] = useState<SubmissionStatus>(null);
+  const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>(null);
+  const [testStatus, setTestStatus] = useState<TestStatus>({ state: 'idle' });
 
   const form = useForm<CreateKeySchema>({
     resolver: zodResolver(CreateKeySchema),
@@ -102,7 +109,7 @@ function CreateApiKeyForm({ formId, accountId }: CreateApiKeyFormProps) { // <<<
   });
 
   async function onSubmit(data: CreateKeySchema) {
-    setStatus(null); // 重置状态
+    setSubmissionStatus(null); // 重置状态
 
     // 处理 allowedModels
     const models = data.allowedModels ? data.allowedModels.split(',').map(s => s.trim()).filter(Boolean) : [];
@@ -115,11 +122,37 @@ function CreateApiKeyForm({ formId, accountId }: CreateApiKeyFormProps) { // <<<
         accountId: accountId,
       });
 
-      setStatus({ success: true, message: result.message });
+      setSubmissionStatus({ success: true, message: result.message });
       router.refresh(); // 刷新页面数据
     } catch (error) {
       console.error('Error creating API key:', error); // 添加日志
-      setStatus({ success: false, message: (error as Error).message || 'An unexpected error occurred.' });
+      setSubmissionStatus({ success: false, message: (error as Error).message || 'An unexpected error occurred.' });
+    }
+  }
+
+  async function handleTestKey() {
+    // 重置测试和创建状态
+    setTestStatus({ state: 'loading' });
+    setSubmissionStatus(null);
+
+    // 从表单获取当前输入的 apiKey 和 customApiUrl
+    const apiKey = form.getValues('apiKey');
+    const customApiUrl = form.getValues('customApiUrl');
+
+    if (!apiKey) {
+      setTestStatus({ state: 'error', message: 'Please enter an API Key to test.' });
+      return;
+    }
+    if (customApiUrl && !z.string().url().safeParse(customApiUrl).success) {
+      setTestStatus({ state: 'error', message: 'Please enter a valid Custom API URL.' });
+      return;
+    }
+
+    try {
+      const result = await testApiKeyAction({ apiKey, customApiUrl });
+      setTestStatus({ state: 'success', message: result.message });
+    } catch (error: any) {
+      setTestStatus({ state: 'error', message: error.message || 'Test failed.' });
     }
   }
 
@@ -211,31 +244,61 @@ function CreateApiKeyForm({ formId, accountId }: CreateApiKeyFormProps) { // <<<
       </form>
 
       {/* 状态提示 Alert */}
-      {status && (
-        <Alert variant={status.success ? 'success' : 'destructive'} className="mt-4">
-          {status.success ? <CheckIcon className="h-4 w-4" /> : <FrownIcon className="h-4 w-4" />}
+      {submissionStatus && (
+        <Alert variant={submissionStatus.success ? 'success' : 'destructive'} className="mt-4">
+          {submissionStatus.success ? <CheckIcon className="h-4 w-4" /> : <FrownIcon className="h-4 w-4" />}
           <AlertTitle>
-            {status.success ? 'Success!' : 'An error occurred'}
+            {submissionStatus.success ? 'Success!' : 'An error occurred'}
           </AlertTitle>
           <AlertDescription>
-            {status.message}
+            {submissionStatus.message}
           </AlertDescription>
         </Alert>
       )}
+      {/* 测试结果提示 (仅当不是 loading 时显示) */}
+      {testStatus.state !== 'idle' && testStatus.state !== 'loading' && (
+         <Alert variant={testStatus.state === 'success' ? 'success' : 'destructive'} className="mt-4">
+           {testStatus.state === 'success' ? <CheckIcon className="h-4 w-4" /> : <FrownIcon className="h-4 w-4" />}
+           <AlertTitle>
+             {testStatus.state === 'success' ? 'Test Successful' : 'Test Failed'}
+           </AlertTitle>
+           <AlertDescription>
+             {testStatus.message}
+           </AlertDescription>
+         </Alert>
+      )}
 
       {/* 底部按钮 */}
-      <DialogFooter className="mt-4">
+      <DialogFooter className="mt-4 gap-2">
+          {/* Test Key 按钮 */}
+          <Button
+            type="button"
+            variant={'outline'}
+            onClick={handleTestKey}
+            disabled={testStatus.state === 'loading' || form.formState.isSubmitting} // 测试或创建中禁用
+          >
+            {testStatus.state === 'loading' ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : null}
+            Test Key
+          </Button>
+
+          {/* Cancel/Close 按钮 */}
           <DialogClose asChild>
-            <Button variant={'outline'}>
-              {status?.success ? 'Close' : 'Cancel'}
+            <Button 
+              variant={'outline'} 
+              disabled={testStatus.state === 'loading' || form.formState.isSubmitting} // 测试或创建中禁用
+            >
+              {submissionStatus?.success ? 'Close' : 'Cancel'}
             </Button>
           </DialogClose>
           
-          {!status?.success && (
+          {/* Create Key 按钮 */}
+          {!submissionStatus?.success && (
             <Button
               type={'submit'}
               form={formId}
-              disabled={form.formState.isSubmitting}
+              disabled={testStatus.state === 'loading' || form.formState.isSubmitting} // 测试或创建中禁用
             >
               {form.formState.isSubmitting ? 'Creating...' : 'Create Key'}
             </Button>
