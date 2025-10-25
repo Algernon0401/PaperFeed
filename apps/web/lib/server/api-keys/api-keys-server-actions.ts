@@ -77,13 +77,18 @@ export const testApiKeyAction = enhanceAction(
   async (params) => {
     const { apiKey, customApiUrl } = params;
 
+    let baseUrlInput = customApiUrl ?? 'https://api.openai.com';
+
+    const baseUrlForLibrary = baseUrlInput.replace(/\/$/, ''); // 移除末尾斜杠
+
     const openai = new OpenAI({
       apiKey: apiKey,
-      // 如果提供了 customApiUrl，则设置 baseURL，否则库会使用默认的 OpenAI URL
-      baseURL: customApiUrl ? customApiUrl.replace(/\/$/, '') + '/v1' : undefined,
+      // 如果 baseUrlForLibrary 为空字符串或无效（不太可能，因为 Zod 验证了），
+      // 则传递 undefined 让库使用默认值。
+      baseURL: baseUrlForLibrary || undefined,
     });
 
-    console.log(`Testing API Key against URL: ${openai.baseURL}`);
+    console.log(`Testing API Key against resolved base URL: ${openai.baseURL}`);
 
     try {
       // 调用一个简单的、只读 API 端点作为测试
