@@ -77,7 +77,7 @@ export const testApiKeyAction = enhanceAction(
   async (params) => {
     const { apiKey, customApiUrl } = params;
 
-    let baseUrlInput = customApiUrl ?? 'https://api.openai.com';
+    const baseUrlInput = customApiUrl ?? 'https://api.openai.com';
 
     const baseUrlForLibrary = baseUrlInput.replace(/\/$/, ''); // 移除末尾斜杠
 
