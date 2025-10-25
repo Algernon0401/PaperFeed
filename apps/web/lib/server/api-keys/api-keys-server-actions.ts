@@ -6,6 +6,12 @@ import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { enhanceAction } from '@kit/next/actions';
 import { encrypt } from './encryption';
 
+import OpenAI from 'openai';
+import { APIConnectionError, APIError, AuthenticationError } from 'openai/error';
+
+
+// ===== Create Key =====
+
 const CreateApiKeySchema = z.object({
   name: z.string().min(1, 'Key name is required'),
   priority: z.number().int().min(0),
@@ -57,4 +63,56 @@ export const createApiKeyAction = enhanceAction(
     schema: CreateApiKeySchema, // 使用更新后的 Schema 进行验证
     auth: true, // 要求用户必须登录
   },
+);
+
+
+// ===== Test Key =====
+
+const TestApiKeySchema = z.object({
+  apiKey: z.string().min(1, 'API Key is required'),
+  customApiUrl: z.string().url('Invalid Custom API URL').optional(), // 可选，因为可能有默认值
+});
+
+export const testApiKeyAction = enhanceAction(
+  async (params) => {
+    const { apiKey, customApiUrl } = params;
+
+    const openai = new OpenAI({
+      apiKey: apiKey,
+      // 如果提供了 customApiUrl，则设置 baseURL，否则库会使用默认的 OpenAI URL
+      baseURL: customApiUrl ? customApiUrl.replace(/\/$/, '') + '/v1' : undefined,
+    });
+
+    console.log(`Testing API Key against URL: ${openai.baseURL}`);
+
+    try {
+      // 调用一个简单的、只读 API 端点作为测试
+      await openai.models.list();
+
+      // 没出错就是有效
+      console.log('API Key test successful.');
+      return { success: true, message: 'API Key is valid and connected successfully.' };
+
+    } catch (error: any) {
+      console.error('Error during API Key test:', error);
+
+      if (error instanceof AuthenticationError) {
+        // 401 错误
+        throw new Error(`Authentication failed: The API Key is invalid or revoked. (Status: ${error.status})`);
+      } else if (error instanceof APIConnectionError) {
+        // 网络连接问题，DNS 问题，或者 baseURL 错误
+        throw new Error('Connection error. Please check the Custom API URL and your network connection.');
+      } else if (error instanceof APIError) {
+        // 其他 OpenAI 错误
+        throw new Error(`API returned an error: ${error.message} (Status: ${error.status})`);
+      } else {
+        // 其他非 OpenAI 错误
+        throw new Error(error.message || 'An unexpected error occurred during the test.');
+      }
+    }
+  },
+  {
+    schema: TestApiKeySchema,
+    auth: true, // 需要用户登录才能测试
+  }
 );
