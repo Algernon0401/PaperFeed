@@ -41,6 +41,7 @@
   "devDependencies": {
     "@manypkg/cli": "^0.25.1",
     "@turbo/gen": "^2.5.8",
+    "@types/node": "^24.5.2",
     "cross-env": "^10.0.0",
     "prettier": "^3.6.2",
     "turbo": "2.5.8",
