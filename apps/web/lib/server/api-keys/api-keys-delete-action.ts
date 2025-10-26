@@ -9,7 +9,7 @@ const DeleteApiKeySchema = z.object({
 });
 
 export const deleteApiKeyAction = enhanceAction(
-  async ({ id }, user) => {
+  async ({ id }) => {
     const client = getSupabaseServerClient();
 
     const { error } = await client

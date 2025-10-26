@@ -1,8 +1,5 @@
-import Link from 'next/link';
-
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
-import { Button } from '@kit/ui/button';
 import { AppBreadcrumbs } from '@kit/ui/app-breadcrumbs';
 import { Card } from '@kit/ui/card';
 

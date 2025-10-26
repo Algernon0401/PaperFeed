@@ -14,7 +14,7 @@ const UpdateApiKeySchema = z.object({
 });
 
 export const updateApiKeyAction = enhanceAction(
-  async (params, user) => {
+  async (params) => {
     const client = getSupabaseServerClient();
 
     const { error } = await client
