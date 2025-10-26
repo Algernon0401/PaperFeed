@@ -93,12 +93,8 @@ export const testApiKeyAction = enhanceAction(
     try {
       // 调用一个简单的、只读 API 端点作为测试
       await openai.models.list();
-
-      // 没出错就是有效
       console.log('API Key test successful.');
       return { success: true, message: 'API Key is valid and connected successfully.' };
-
-    // } catch (error: any) {
     } catch (error: unknown) {
       console.error('Error during API Key test:', error);
 
@@ -112,10 +108,7 @@ export const testApiKeyAction = enhanceAction(
         // 其他 OpenAI 错误
         throw new Error(`API returned an error: ${error.message} (Status: ${error.status})`);
       } else {
-        // 其他非 OpenAI 错误
-        // throw new Error(error.message || 'An unexpected error occurred during the test.');
-        
-        // 把 unknown 收窄成字符串消息
+        // 其他非 OpenAI 错误，把 unknown 收窄成字符串消息
         const message =
           error instanceof Error
             ? error.message
