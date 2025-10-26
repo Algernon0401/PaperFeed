@@ -158,6 +158,9 @@ export function ApiKeysDataTable(props: {
                 <Input
                   placeholder="https://api.openai.com/v1"
                   value={editing.custom_api_url ?? ''}
+                  onChange={(e) =>
+                    setEditing({ ...editing, custom_api_url: e.target.value })
+                  }
                 />
               </div>
 
