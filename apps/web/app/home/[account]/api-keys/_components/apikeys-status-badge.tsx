@@ -9,9 +9,9 @@ export function APIKeysStatusBadge({
 }) {
   switch (status) {
     case 'active':
-      return <Badge variant={'success'}>Connected</Badge>;
+      return <Badge variant={'success'}>Active</Badge>;
 
     case 'inactive':
-      return <Badge variant={'secondary'}>Not Connected</Badge>;
+      return <Badge variant={'secondary'}>Inactive</Badge>;
   }
 }

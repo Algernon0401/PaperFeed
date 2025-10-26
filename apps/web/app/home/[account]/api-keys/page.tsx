@@ -63,7 +63,6 @@ export default async function ApiKeysPage(props: ApiKeysPageProps) {
     <>
 
       <PageHeader className=''
-        // title="Workspace API Keys"
         description={<AppBreadcrumbs />}
       >
       </PageHeader>
@@ -82,7 +81,6 @@ export default async function ApiKeysPage(props: ApiKeysPageProps) {
         <hr className="border-t-1 border-gray-400 my-4"></hr>
 
         {/* database table */}
-        
         <ApiKeysDataTable
             pageIndex={page - 1}
             pageCount={pageCount}
