@@ -1,12 +1,8 @@
-import { use } from 'react';
 
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { PageBody, PageHeader } from '@kit/ui/page';
 import { AppBreadcrumbs } from '@kit/ui/app-breadcrumbs';
 import { Card } from '@kit/ui/card';
-// import { Button } from '@kit/ui/button';
-// import { DataTable } from '@kit/ui/enhanced-data-table';
-import { requireUserInServerComponent } from '~/lib/server/require-user-in-server-component';
 import { createApiKeysService } from '~/lib/server/api-keys/api-keys.service';
 import { ApiKeysDataTable } from './_components/apikeys-data-table';
 import { CreateApiKeyModal } from '~/components/create-api-key-modal'
@@ -62,7 +58,6 @@ export default async function ApiKeysPage(props: ApiKeysPageProps) {
 
   return (
     <>
-
       <PageHeader className=''
         description={<AppBreadcrumbs />}
       >

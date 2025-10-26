@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js';
 
 import { ColumnDef } from '@tanstack/react-table';
 import type { Tables } from '~/lib/database.types';
@@ -40,11 +39,6 @@ import { deleteApiKeyAction } from '~/lib/server/api-keys/api-keys-delete-action
 
 
 type APIKeysRow = Tables<'openai_api_configs'>;
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 export function ApiKeysDataTable(props: {
   data: APIKeysRow[];

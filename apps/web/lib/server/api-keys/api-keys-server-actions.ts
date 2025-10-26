@@ -98,7 +98,8 @@ export const testApiKeyAction = enhanceAction(
       console.log('API Key test successful.');
       return { success: true, message: 'API Key is valid and connected successfully.' };
 
-    } catch (error: any) {
+    // } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error during API Key test:', error);
 
       if (error instanceof AuthenticationError) {
@@ -112,10 +113,21 @@ export const testApiKeyAction = enhanceAction(
         throw new Error(`API returned an error: ${error.message} (Status: ${error.status})`);
       } else {
         // 其他非 OpenAI 错误
-        throw new Error(error.message || 'An unexpected error occurred during the test.');
+        // throw new Error(error.message || 'An unexpected error occurred during the test.');
+        
+        // 把 unknown 收窄成字符串消息
+        const message =
+          error instanceof Error
+            ? error.message
+            : typeof error === 'string'
+            ? error
+            : 'An unexpected error occurred during the test.';
+        throw new Error(message);
       }
+
     }
-  },
+
+},
   {
     schema: TestApiKeySchema,
     auth: true, // 需要用户登录才能测试
