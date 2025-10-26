@@ -151,9 +151,6 @@ function CreateApiKeyForm({ formId, accountId }: CreateApiKeyFormProps) { // 接
     try {
       const result = await testApiKeyAction({ apiKey, customApiUrl });
       setTestStatus({ state: 'success', message: result.message });
-    // } catch (error: any) {
-    //   setTestStatus({ state: 'error', message: error.message || 'Test failed.' });
-    // }
     }catch (error) {
     const msg = error instanceof Error ? error.message : 'Test failed.';
     setTestStatus({ state: 'error', message: msg });
