@@ -76,22 +76,9 @@ export default async function ApiKeysPage(props: ApiKeysPageProps) {
                   <p className="text-muted-foreground text-xs">Manage OpenAI-compatible API keys and model allowlists.</p>
               </div>
               <div className="flex gap-2">
-                  {/* <Link href={`/${account}/settings/api-keys/access`}>
-                      <Button variant="outline">Manage API access</Button>
-                  </Link> */}
-
-                  {/* <Link href={`/settings/api-keys/models`}>
-                      <Button variant="outline">Manage models</Button>
-                  </Link> */}
-
                   <CreateApiKeyModal accountId={accountId} />
               </div>
             </div>
-            {/* PoolAllowlist 和 Excel 下载 */}
-            {/* <div className="flex flex-col gap-1 py-4 md:flex-row md:items-end md:justify-between">
-                <PoolAllowlist ... />
-                <div> ... </div>
-            </div> */}
             <hr className="border-t-1 border-gray-400 my-4"></hr>
 
             {/* database table */}

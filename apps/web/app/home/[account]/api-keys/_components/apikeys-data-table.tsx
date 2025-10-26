@@ -158,9 +158,6 @@ export function ApiKeysDataTable(props: {
                 <Input
                   placeholder="https://api.openai.com/v1"
                   value={editing.custom_api_url ?? ''}
-                  onChange={(e) =>
-                    setEditing({ ...editing, custom_api_url: e.target.value })
-                  }
                 />
               </div>
 
@@ -179,7 +176,7 @@ export function ApiKeysDataTable(props: {
               </div>
 
               <div className="grid gap-1">
-                <Label>Connectivity</Label>
+                <Label>Status</Label>
                 <Select
                   value={editing.status}
                   onValueChange={(v) =>
@@ -188,8 +185,8 @@ export function ApiKeysDataTable(props: {
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Connected</SelectItem>
-                    <SelectItem value="inactive">Not Connected</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -197,7 +194,7 @@ export function ApiKeysDataTable(props: {
               <div className="grid gap-2">
                 <Label>Allowed Models</Label>
                 <Input
-                  placeholder="gpt-4, gpt-3.5, codex-mini-latest"
+                  placeholder="gpt5, gpt-4, gpt-3.5, codex-mini-latest"
                   value={editing.allowed_models?.join(', ') ?? ''}
                   onChange={(e) =>
                     setEditing({
@@ -257,7 +254,7 @@ function getColumns(ctx: {
       header: () => <div className="flex w-full items-center justify-center">Priority</div>,
       cell: ({ row }) => <div className="w-full text-center tabular-nums">{row.original.priority}</div>,
     },
-    { header: 'Connectivity', cell: ({ row }) => <APIKeysStatusBadge status={row.original.status} /> },
+    { header: 'Status', cell: ({ row }) => <APIKeysStatusBadge status={row.original.status} /> },
     { header: 'Updated At', cell: ({ row }) => {
         const date = new Date(row.original.updated_at);
         return getDateString(date);
@@ -311,8 +308,6 @@ function getColumns(ctx: {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-
-
                   
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -325,8 +320,6 @@ function getColumns(ctx: {
 }
 
 function getDateString(date: Date) {
-  // const day = date.toLocaleDateString();
-  // const time = date.toLocaleTimeString();
   const day = date.toLocaleDateString('en-GB', { timeZone: 'UTC' });
   const time = date.toLocaleTimeString('en-GB', { timeZone: 'UTC', hour12: false });
   return `${day} - ${time}`;
