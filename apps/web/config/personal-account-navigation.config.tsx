@@ -1,4 +1,4 @@
-import { CreditCard, Home, User } from 'lucide-react';
+import { CreditCard, Home, User, Mail } from 'lucide-react';
 import { z } from 'zod';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
@@ -27,6 +27,11 @@ const routes = [
         label: 'common:routes.profile',
         path: pathsConfig.app.personalAccountSettings,
         Icon: <User className={iconClasses} />,
+      },
+      {
+        label: 'common:routes.dailyDigest',
+        path: pathsConfig.app.personalAccountDailyDigestSettings,
+        Icon: <Mail className={iconClasses} />,
       },
       featureFlagsConfig.enablePersonalAccountBilling
         ? {
