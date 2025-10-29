@@ -120,7 +120,7 @@ export function DailyPapersContent() {
       {/* Header & Search */}
       <div className="bg-white border border-gray-200 rounded-lg p-6">
         <div className="mb-4">
-          <h2 className="text-2xl font-bold text-gray-900">arXiv Paper Search</h2>
+          <h2 className="text-2xl font-bold text-gray-900">Paper Search</h2>
           <p className="text-gray-600 mt-1">Search and browse the latest research papers</p>
         </div>
 
