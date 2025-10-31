@@ -24,6 +24,7 @@
     "lint:fix": "turbo lint --cache-dir=.turbo --affected --continue -- --fix --cache --cache-location \"node_modules/.cache/.eslintcache\" && manypkg fix",
     "typecheck": "turbo typecheck --affected --cache-dir=.turbo",
     "test": "turbo test --cache-dir=.turbo",
+    "test:e2e:setup": "cross-env PLAYWRIGHT_SERVER_COMMAND=\"pnpm --filter web dev\" pnpm --filter web-e2e run test:setup",
     "update": "pnpm update -r",
     "syncpack:list": "pnpm dlx syncpack list-mismatches",
     "syncpack:fix": "pnpm dlx syncpack fix-mismatches",
