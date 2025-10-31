@@ -7,11 +7,16 @@ import { Trans } from '@kit/ui/trans';
 import { createI18nServerInstance } from '~/lib/i18n/i18n.server';
 import { withI18n } from '~/lib/i18n/with-i18n';
 
-import { DailyPapersContent } from '../_components/daily-papers-content';
+import { PapersContent } from '../_components/papers-content';
 
 interface PapersPageProps {
   params: Promise<{ account: string }>;
-  searchParams: Promise<{ topic?: string }>;
+  searchParams: Promise<{ 
+    topic?: string;
+    query?: string;
+    source?: string;
+    page?: string;
+  }>;
 }
 
 export const generateMetadata = async () => {
@@ -26,12 +31,19 @@ export const generateMetadata = async () => {
 function PapersPage({ params, searchParams }: PapersPageProps) {
   const account = use(params).account;
   const resolvedSearchParams = use(searchParams);
-  const presetTopic = resolvedSearchParams.topic || null;
+  const topic = resolvedSearchParams.topic || '';
+  const query = resolvedSearchParams.query || '';
+  const source = resolvedSearchParams.source as 'arxiv' | 'other' | undefined;
+  const page = resolvedSearchParams.page ? parseInt(resolvedSearchParams.page) : 1;
 
   return (
     <>
       <PageBody>
-        <DailyPapersContent presetTopic={presetTopic} />
+        <PapersContent 
+          initialTopic={topic}
+          initialSource={source}
+          initialPage={page}
+        />
       </PageBody>
     </>
   );

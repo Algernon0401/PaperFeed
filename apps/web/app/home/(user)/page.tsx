@@ -6,7 +6,7 @@ import { withI18n } from '~/lib/i18n/with-i18n';
 
 // local imports
 import { HomeLayoutPageHeader } from './_components/home-page-header';
-import { ResearchTopicsDashboard } from './_components/research-topics-dashboard';
+import { TopicsDashboard } from './_components/topics-dashboard';
 
 export const generateMetadata = async () => {
   const i18n = await createI18nServerInstance();
@@ -26,7 +26,7 @@ function UserHomePage() {
       />
 
       <PageBody>
-        <ResearchTopicsDashboard />
+        <TopicsDashboard />
       </PageBody>
     </>
   );
