@@ -493,6 +493,42 @@ export type Database = {
           },
         ]
       }
+      operation_logs: {
+        Row: {
+          feature: Database["public"]["Enums"]["operation_feature"]
+          id: string
+          object_id: string
+          object_name: string
+          operation: Database["public"]["Enums"]["operation_type"]
+          operation_time: string
+          operator: string | null
+          operator_name: string | null
+          remarks: string | null
+        }
+        Insert: {
+          feature: Database["public"]["Enums"]["operation_feature"]
+          id?: string
+          object_id: string
+          object_name: string
+          operation: Database["public"]["Enums"]["operation_type"]
+          operation_time?: string
+          operator?: string | null
+          operator_name?: string | null
+          remarks?: string | null
+        }
+        Update: {
+          feature?: Database["public"]["Enums"]["operation_feature"]
+          id?: string
+          object_id?: string
+          object_name?: string
+          operation?: Database["public"]["Enums"]["operation_type"]
+          operation_time?: string
+          operator?: string | null
+          operator_name?: string | null
+          remarks?: string | null
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
@@ -1207,6 +1243,8 @@ export type Database = {
       message_author: "customer" | "support"
       notification_channel: "in_app" | "email"
       notification_type: "info" | "warning" | "error"
+      operation_feature: "api_key"
+      operation_type: "create" | "update" | "delete"
       payment_status: "pending" | "succeeded" | "failed"
       subscription_item_type: "flat" | "per_seat" | "metered"
       subscription_status:
@@ -1899,6 +1937,8 @@ export const Constants = {
       message_author: ["customer", "support"],
       notification_channel: ["in_app", "email"],
       notification_type: ["info", "warning", "error"],
+      operation_feature: ["api_key"],
+      operation_type: ["create", "update", "delete"],
       payment_status: ["pending", "succeeded", "failed"],
       subscription_item_type: ["flat", "per_seat", "metered"],
       subscription_status: [
