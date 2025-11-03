@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 import { getMailer } from '@kit/mailers';
 import { enhanceAction } from '@kit/next/actions';
+import { sendDiscordNotification } from '@kit/discord';
+import { getSupabaseServerAdminClient } from '@kit/supabase/server-admin-client';
 
 import { ContactEmailSchema } from '../contact-email.schema';
 
@@ -41,6 +43,54 @@ export const sendContactEmail = enhanceAction(
         <p>Message: ${data.message}</p>
       `,
     });
+
+    // Also send a notification to Discord
+    try {
+      const client = getSupabaseServerAdminClient();
+
+      // Fetch the first available webhook URL from the database
+      const { data: webhook, error } = await client
+        .from('discord_webhooks')
+        .select('webhook_url')
+        .limit(1)
+        .single();
+
+      if (error || !webhook) {
+        console.error('No Discord webhook configured or failed to fetch.', error);
+      } else {
+        const message = {
+          content: 'New Contact Form Submission',
+          embeds: [
+            {
+              title: 'Contact Form Submission',
+              color: 5814783, // A nice blue color
+              fields: [
+                {
+                  name: 'Name',
+                  value: data.name,
+                  inline: true,
+                },
+                {
+                  name: 'Email',
+                  value: data.email,
+                  inline: true,
+                },
+                {
+                  name: 'Message',
+                  value: data.message,
+                },
+              ],
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        };
+
+        await sendDiscordNotification(webhook.webhook_url, message);
+      }
+    } catch (error) {
+      console.error(`Failed to send Discord notification:`, error);
+      // Do not block the main flow if Discord notification fails
+    }
 
     return {};
   },
