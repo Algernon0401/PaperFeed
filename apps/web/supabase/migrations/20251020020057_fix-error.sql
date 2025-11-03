@@ -28,3 +28,10 @@ $$;
 CREATE TRIGGER set_openai_api_configs_update_by
 BEFORE UPDATE ON public.openai_api_configs
 FOR EACH ROW EXECUTE FUNCTION public.trigger_set_update_by();
+
+-- for super admin read
+drop policy if exists "super admin can read all api configs" on public.openai_api_configs;
+create policy "super admin can read all api configs"
+on public.openai_api_configs
+for select
+using (public.is_super_admin());

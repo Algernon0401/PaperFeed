@@ -205,6 +205,54 @@ export type Database = {
         }
         Relationships: []
       }
+      event_log: {
+        Row: {
+          account_id: string | null
+          actor_user_id: string | null
+          context: Json | null
+          entity_id: string | null
+          entity_table: string | null
+          event_type: string
+          id: number
+          level: string
+          message: string | null
+          module: string
+          occurred_at: string
+          request_id: string | null
+          route: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          actor_user_id?: string | null
+          context?: Json | null
+          entity_id?: string | null
+          entity_table?: string | null
+          event_type: string
+          id?: number
+          level: string
+          message?: string | null
+          module: string
+          occurred_at?: string
+          request_id?: string | null
+          route?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          actor_user_id?: string | null
+          context?: Json | null
+          entity_id?: string | null
+          entity_table?: string | null
+          event_type?: string
+          id?: number
+          level?: string
+          message?: string | null
+          module?: string
+          occurred_at?: string
+          request_id?: string | null
+          route?: string | null
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
           account_id: string
@@ -493,39 +541,48 @@ export type Database = {
           },
         ]
       }
-      operation_logs: {
+      openai_api_log: {
         Row: {
-          feature: Database["public"]["Enums"]["operation_feature"]
-          id: string
-          object_id: string
-          object_name: string
-          operation: Database["public"]["Enums"]["operation_type"]
-          operation_time: string
-          operator: string | null
-          operator_name: string | null
-          remarks: string | null
+          account_id: string | null
+          actor_user_id: string | null
+          diff: Json | null
+          error_message: string | null
+          event_time: string
+          event_type: string
+          id: number
+          key_id: string | null
+          new_row: Json | null
+          old_row: Json | null
+          request_id: string | null
+          success: boolean
         }
         Insert: {
-          feature: Database["public"]["Enums"]["operation_feature"]
-          id?: string
-          object_id: string
-          object_name: string
-          operation: Database["public"]["Enums"]["operation_type"]
-          operation_time?: string
-          operator?: string | null
-          operator_name?: string | null
-          remarks?: string | null
+          account_id?: string | null
+          actor_user_id?: string | null
+          diff?: Json | null
+          error_message?: string | null
+          event_time?: string
+          event_type: string
+          id?: number
+          key_id?: string | null
+          new_row?: Json | null
+          old_row?: Json | null
+          request_id?: string | null
+          success?: boolean
         }
         Update: {
-          feature?: Database["public"]["Enums"]["operation_feature"]
-          id?: string
-          object_id?: string
-          object_name?: string
-          operation?: Database["public"]["Enums"]["operation_type"]
-          operation_time?: string
-          operator?: string | null
-          operator_name?: string | null
-          remarks?: string | null
+          account_id?: string | null
+          actor_user_id?: string | null
+          diff?: Json | null
+          error_message?: string | null
+          event_time?: string
+          event_type?: string
+          id?: number
+          key_id?: string | null
+          new_row?: Json | null
+          old_row?: Json | null
+          request_id?: string | null
+          success?: boolean
         }
         Relationships: []
       }
@@ -1035,6 +1092,18 @@ export type Database = {
           updated_by: string | null
         }
       }
+      current_jwt_claims: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      current_request_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_user_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_account_invitations: {
         Args: { account_slug: string }
         Returns: {
@@ -1137,6 +1206,10 @@ export type Database = {
       is_team_member: {
         Args: { account_id: string; user_id: string }
         Returns: boolean
+      }
+      jsonb_diff: {
+        Args: { a: Json; b: Json }
+        Returns: Json
       }
       revoke_nonce: {
         Args: { p_id: string; p_reason?: string }
@@ -1243,8 +1316,6 @@ export type Database = {
       message_author: "customer" | "support"
       notification_channel: "in_app" | "email"
       notification_type: "info" | "warning" | "error"
-      operation_feature: "api_key"
-      operation_type: "create" | "update" | "delete"
       payment_status: "pending" | "succeeded" | "failed"
       subscription_item_type: "flat" | "per_seat" | "metered"
       subscription_status:
@@ -1937,8 +2008,6 @@ export const Constants = {
       message_author: ["customer", "support"],
       notification_channel: ["in_app", "email"],
       notification_type: ["info", "warning", "error"],
-      operation_feature: ["api_key"],
-      operation_type: ["create", "update", "delete"],
       payment_status: ["pending", "succeeded", "failed"],
       subscription_item_type: ["flat", "per_seat", "metered"],
       subscription_status: [

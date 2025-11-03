@@ -62,38 +62,6 @@ export async function AdminDashboard() {
           </div>
         </CardContent>
       </Card>
-
-      {/* <Card>
-        <CardHeader>
-          <CardTitle>Paying Customers</CardTitle>
-          <CardDescription>
-            The number of paying customers with active subscriptions.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <div className={'flex justify-between'}>
-            <Figure>{data.subscriptions}</Figure>
-          </div>
-        </CardContent>
-      </Card> */}
-
-      {/* <Card>
-        <CardHeader>
-          <CardTitle>Trials</CardTitle>
-
-          <CardDescription>
-            The number of trial subscriptions currently active.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <div className={'flex justify-between'}>
-            <Figure>{data.trials}</Figure>
-          </div>
-        </CardContent>
-      </Card> */}
-
       <div>
         <p className={'text-muted-foreground w-max text-xs'}>
           The above data is estimated and may not be 100% accurate.

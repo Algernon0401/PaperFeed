@@ -1,14 +1,11 @@
 import { ServerDataLoader } from '@makerkit/data-loader-supabase-nextjs';
-
-import { AdminAPITable } from '@kit/admin/components/admin-api-table';
-import { AdminAPIKeyTable } from '@kit/admin/components/admin-apikeys-table';
-
 import { AdminGuard } from '@kit/admin/components/admin-guard';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
+
 import { AppBreadcrumbs } from '@kit/ui/app-breadcrumbs';
-// import { AdminCreateUserDialog } from '@kit/admin/components/admin-create-user-dialog';
-// import { Button } from '@kit/ui/button';
 import { PageBody, PageHeader } from '@kit/ui/page';
+import { AdminAPITable } from '@kit/admin/components/admin-api-info-table';
+import { AdminAPIKeyTable } from '@kit/admin/components/admin-apikeys-table';
 
 interface SearchParams {
   page?: string;
@@ -33,10 +30,8 @@ type AccountWithCount = Account & {
   keyCount?: number;
 };
 
-// type OpenaiAPI = Tables<'openai_api_configs'>;
-
 async function APIManagementPage(props: AdminAPIPageProps) {
-  const client = getSupabaseServerClient();
+  const client = await getSupabaseServerClient();
   const searchParams = await props.searchParams;
   const page = searchParams.page ? parseInt(searchParams.page) : 1;
 
@@ -112,9 +107,6 @@ async function APIManagementPage(props: AdminAPIPageProps) {
               if (type && type !== 'all') {
                 queryBuilder.eq('is_personal_account', type === 'personal');
               }
-              // if (query) {
-              //   queryBuilder.or(`account.name.ilike.%${query}%`);
-              // }
               return queryBuilder;
 
             }}
@@ -125,7 +117,6 @@ async function APIManagementPage(props: AdminAPIPageProps) {
                   page={page}
                   pageSize={pageSize}
                   pageCount={pageCount}
-                  // data={data}
                   data={data as any}
                   filters={{
                     type: searchParams.account_type ?? 'all',

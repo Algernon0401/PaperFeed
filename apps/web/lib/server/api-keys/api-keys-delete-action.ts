@@ -9,7 +9,7 @@ const DeleteApiKeySchema = z.object({
 });
 
 export const deleteApiKeyAction = enhanceAction(
-  async ({ id }) => {
+  async ({ id }, user) => {
     const client = getSupabaseServerClient();
 
     const { error } = await client
@@ -18,10 +18,19 @@ export const deleteApiKeyAction = enhanceAction(
       .eq('id', id);
 
     if (error) {
+      await client.from('event_log').insert([{
+        level: 'error',
+        module: 'api_keys',
+        event_type: 'delete_failed',
+        entity_table: 'openai_api_configs',
+        entity_id: id,
+        actor_user_id: user.id,
+        message: error.message, 
+        context: { phase: 'delete', code: (error as any).code },
+      }]);
       console.error('Delete error:', error);
       throw new Error(error.message);
     }
-
     return { success: true, message: 'API Key deleted.' };
   },
   {

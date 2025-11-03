@@ -4,26 +4,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
 import { ColumnDef } from '@tanstack/react-table';
-import { EllipsisVertical } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Tables } from '@kit/supabase/database';
-
-// import { Button } from '@kit/ui/button';
-// import {
-//   DropdownMenu,
-//   DropdownMenuContent,
-//   DropdownMenuGroup,
-//   DropdownMenuItem,
-//   DropdownMenuLabel,
-//   DropdownMenuTrigger,
-// } from '@kit/ui/dropdown-menu';
 import { DataTable } from '@kit/ui/enhanced-data-table';
 import { Form, FormControl, FormField, FormItem } from '@kit/ui/form';
-// import { If } from '@kit/ui/if';
+import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
 import {
   Select,
@@ -35,10 +23,6 @@ import {
   SelectValue,
 } from '@kit/ui/select';
 
-// import { AdminDeleteAccountDialog } from './admin-delete-account-dialog';
-// import { AdminDeleteUserDialog } from './admin-delete-user-dialog';
-// import { AdminImpersonateUserDialog } from './admin-impersonate-user-dialog';
-// import { AdminResetPasswordDialog } from './admin-reset-password-dialog';
 
 type Account = Tables<'accounts'>;
 type AccountWithCount = Account & {
@@ -53,7 +37,6 @@ const FiltersSchema = z.object({
 
 export function AdminAPITable(
   props: React.PropsWithChildren<{
-    // data: Account[];
     data: AccountWithCount[];
     pageCount: number;
     pageSize: number;
@@ -168,23 +151,21 @@ function AccountsTableFilters(props: {
   );
 }
 
-// function getColumns(): ColumnDef<Account>[] {
 function getColumns():ColumnDef<AccountWithCount, unknown>[]  {
   return [
     {
       id: 'name',
       header: 'Name',
       cell: ({ row }) => {
-        // return (
-        //   <Link
-        //     prefetch={false}
-        //     className={'hover:underline'}
-        //     href={`/admin/accounts/${row.original.id}`}
-        //   >
-        //     {row.original.name}
-        //   </Link>
-        // );
-        return row.original.name;
+        return (
+          <Link
+            prefetch={false}
+            className={'hover:underline'}
+            href={`/admin/api-management/${row.original.id}`}
+          >
+            {row.original.name}
+          </Link>
+        );
       },
     },
     {
@@ -195,13 +176,6 @@ function getColumns():ColumnDef<AccountWithCount, unknown>[]  {
       },
     },
     {
-      id: 'id',
-      header: 'ID',
-      cell: ({ row }) => {
-        return row.original.id;
-      },
-    },
-    {
       id: 'apiKeys',
       header: 'API Keys',
       cell: ({ row }) => {
@@ -209,78 +183,15 @@ function getColumns():ColumnDef<AccountWithCount, unknown>[]  {
         return keyCount;
       },
     },
-    // {
-    //   id: 'created_at',
-    //   header: 'Created At',
-    //   accessorKey: 'created_at',
-    // },
-    // {
-    //   id: 'updated_at',
-    //   header: 'Updated At',
-    //   accessorKey: 'updated_at',
-    // },
-    // {
-    //   id: 'actions',
-    //   header: '',
-    //   cell: ({ row }) => {
-    //     const isPersonalAccount = row.original.is_personal_account;
-    //     const userId = row.original.id;
-
-    //     return (
-    //       <div className={'flex justify-end'}>
-    //         <DropdownMenu>
-    //           <DropdownMenuTrigger asChild>
-    //             <Button variant={'outline'} size={'icon'}>
-    //               <EllipsisVertical className={'h-4'} />
-    //             </Button>
-    //           </DropdownMenuTrigger>
-
-    //           <DropdownMenuContent align={'end'}>
-    //             <DropdownMenuGroup>
-    //               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-
-    //               <DropdownMenuItem>
-    //                 <Link
-    //                   className={'h-full w-full'}
-    //                   href={`/admin/accounts/${userId}`}
-    //                 >
-    //                   View
-    //                 </Link>
-    //               </DropdownMenuItem>
-
-    //               <If condition={isPersonalAccount}>
-    //                 <AdminResetPasswordDialog userId={userId}>
-    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-    //                     Send Reset Password link
-    //                   </DropdownMenuItem>
-    //                 </AdminResetPasswordDialog>
-
-    //                 <AdminImpersonateUserDialog userId={userId}>
-    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-    //                     Impersonate User
-    //                   </DropdownMenuItem>
-    //                 </AdminImpersonateUserDialog>
-
-    //                 <AdminDeleteUserDialog userId={userId}>
-    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-    //                     Delete Personal Account
-    //                   </DropdownMenuItem>
-    //                 </AdminDeleteUserDialog>
-    //               </If>
-
-    //               <If condition={!isPersonalAccount}>
-    //                 <AdminDeleteAccountDialog accountId={row.original.id}>
-    //                   <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-    //                     Delete Team Account
-    //                   </DropdownMenuItem>
-    //                 </AdminDeleteAccountDialog>
-    //               </If>
-    //             </DropdownMenuGroup>
-    //           </DropdownMenuContent>
-    //         </DropdownMenu>
-    //       </div>
-    //     );
-    //   },
-    // },
+    {
+      id: 'details',
+      cell: ({ row }) => (
+        <Link href={`/admin/api-management/${row.original.id}`}>
+          <Button size="sm" variant="outline">
+            View More
+          </Button>
+        </Link>
+      )
+    }
   ];
 }

@@ -1,19 +1,8 @@
 'use client';
-
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-
-// import { zodResolver } from '@hookform/resolvers/zod';
-// import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
 import { ColumnDef } from '@tanstack/react-table';
-// import { EllipsisVertical } from 'lucide-react';
-// import { useForm } from 'react-hook-form';
-// import { z } from 'zod';
 
 import { Tables } from '@kit/supabase/database';
 import { DataTable } from '@kit/ui/enhanced-data-table';
-import { Form, FormControl, FormField, FormItem } from '@kit/ui/form';
-import { Input } from '@kit/ui/input';
 
 type KeyBase = Pick<
   Tables<'openai_api_configs'>,
@@ -24,10 +13,8 @@ type KeyWithAccount = KeyBase & {
   account: AccountLite | null;
 };
 
-
 export function AdminAPIKeyTable(
   props: React.PropsWithChildren<{
-    // data: Account[];
     data: KeyWithAccount[];
     pageCount: number;
     pageSize: number;
@@ -85,11 +72,19 @@ function getColumns():ColumnDef<KeyWithAccount, unknown>[]  {
     {
       id: 'allowed_models',
       header: 'Allowed Models',
-    //   cell: ({ row }) => row.original.allowed_models,
-      cell: ({row}) => {
-      const models = row.original.allowed_models;
-      return Array.isArray(models) ? models.join(', ') : '';
-    }
+      cell: ({ row }) => {
+        const models = row.original.allowed_models;
+        const content =
+          Array.isArray(models) && models.length > 0
+            ? models.join(', ')
+            : 'All models';
+
+        return (
+          <div className="whitespace-pre-wrap min-w-[200px] max-w-[400px]">
+            {content}
+          </div>
+        );
+      },
     },
     {
       id: 'UpdatedAt',

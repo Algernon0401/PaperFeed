@@ -357,7 +357,6 @@ JOIN (
 
 
 -- ###########Openai-api-configs Seed ################
--- ✅ 插入主 API Key（active 状态）
 INSERT INTO public.openai_api_configs (
   id,
   account_id,
