@@ -52,6 +52,7 @@ export const createApiKeyAction = enhanceAction(
       priority: params.priority,
       notes: params.notes,
       allowed_models: params.allowedModels, // 确保数据库中有此列
+      update_by: user.id,
     });
 
     if (insertError) {

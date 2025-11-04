@@ -30,6 +30,7 @@ type AccountWithCount = Account & {
   keyCount?: number;
 };
 
+
 async function APIManagementPage(props: AdminAPIPageProps) {
   const client = await getSupabaseServerClient();
   const searchParams = await props.searchParams;
@@ -98,9 +99,10 @@ async function APIManagementPage(props: AdminAPIPageProps) {
             client={client}
             page={page}
             select={`
-            id, account_id, display_name, status, priority, custom_api_url, created_at, updated_at,allowed_models,
-            account:accounts!inner(id, name, is_personal_account, email)
-          `}
+            id, account_id, display_name, status, priority, custom_api_url, created_at, updated_at,update_by, allowed_models,
+            account:accounts!inner(id, name, is_personal_account)
+            `}
+            // updated_by_user:accounts!openai_api_configs_update_by_fkey(id, name)
             where={(queryBuilder) => {
               const { account_type: type, query } = searchParams;
               queryBuilder.order('created_at', { ascending: false });
@@ -111,7 +113,7 @@ async function APIManagementPage(props: AdminAPIPageProps) {
 
             }}
           >
-            {({ data, page, pageSize, pageCount }) => {;
+            {({ data, page, pageSize, pageCount }) => {
               return (
                 <AdminAPIKeyTable
                   page={page}
