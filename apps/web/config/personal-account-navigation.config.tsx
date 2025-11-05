@@ -1,4 +1,4 @@
-import { CreditCard, Home, User } from 'lucide-react';
+import { CreditCard, Home, User, Key } from 'lucide-react';
 import { z } from 'zod';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
@@ -28,6 +28,11 @@ const routes = [
         path: pathsConfig.app.personalAccountSettings,
         Icon: <User className={iconClasses} />,
       },
+      {
+        label: 'API Keys',
+        path: pathsConfig.app.personalAPIKeys,
+        Icon: <Key className={iconClasses} />,
+      },  
       featureFlagsConfig.enablePersonalAccountBilling
         ? {
             label: 'common:routes.billing',

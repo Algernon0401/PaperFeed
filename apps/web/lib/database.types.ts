@@ -320,6 +320,41 @@ export type Database = {
           },
         ]
       }
+      messages: {
+        Row: {
+          attachment_url: string | null
+          author: Database["public"]["Enums"]["message_author"]
+          content: string
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        Insert: {
+          attachment_url?: string | null
+          author: Database["public"]["Enums"]["message_author"]
+          content: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          attachment_url?: string | null
+          author?: Database["public"]["Enums"]["message_author"]
+          content?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nonces: {
         Row: {
           client_token: string
@@ -428,6 +463,76 @@ export type Database = {
           },
           {
             foreignKeyName: "notifications_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      openai_api_configs: {
+        Row: {
+          account_id: string
+          allowed_models: string[] | null
+          allowed_users: string[] | null
+          api_key: string
+          created_at: string
+          created_by: string
+          custom_api_url: string
+          display_name: string
+          id: string
+          notes: string | null
+          priority: number
+          status: Database["public"]["Enums"]["api_status"]
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          allowed_models?: string[] | null
+          allowed_users?: string[] | null
+          api_key: string
+          created_at?: string
+          created_by: string
+          custom_api_url: string
+          display_name: string
+          id?: string
+          notes?: string | null
+          priority?: number
+          status?: Database["public"]["Enums"]["api_status"]
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          allowed_models?: string[] | null
+          allowed_users?: string[] | null
+          api_key?: string
+          created_at?: string
+          created_by?: string
+          custom_api_url?: string
+          display_name?: string
+          id?: string
+          notes?: string | null
+          priority?: number
+          status?: Database["public"]["Enums"]["api_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "openai_api_configs_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "openai_api_configs_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "openai_api_configs_account_id_fkey"
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "user_accounts"
@@ -793,6 +898,145 @@ export type Database = {
           },
         ]
       }
+      tickets: {
+        Row: {
+          account_id: string
+          assigned_to: string | null
+          category: string
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          customer_email: string | null
+          id: string
+          priority: Database["public"]["Enums"]["ticket_priority"]
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: Database["public"]["Enums"]["ticket_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          assigned_to?: string | null
+          category?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["ticket_priority"]
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: Database["public"]["Enums"]["ticket_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          assigned_to?: string | null
+          category?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          customer_email?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["ticket_priority"]
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: Database["public"]["Enums"]["ticket_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tickets_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tickets_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topics: {
         Row: {
           created_at: string | null
@@ -1102,13 +1346,17 @@ export type Database = {
       }
     }
     Enums: {
+      api_status: "active" | "inactive"
       app_permissions:
         | "roles.manage"
         | "billing.manage"
         | "settings.manage"
         | "members.manage"
         | "invites.manage"
+        | "tickets.update"
+        | "tickets.delete"
       billing_provider: "stripe" | "lemon-squeezy" | "paddle"
+      message_author: "customer" | "support"
       notification_channel: "in_app" | "email"
       notification_type: "info" | "warning" | "error"
       paper_source: "arxiv" | "other"
@@ -1123,6 +1371,8 @@ export type Database = {
         | "incomplete"
         | "incomplete_expired"
         | "paused"
+      ticket_priority: "low" | "medium" | "high"
+      ticket_status: "open" | "closed" | "resolved" | "in_progress"
     }
     CompositeTypes: {
       invitation: {
@@ -1788,14 +2038,18 @@ export const Constants = {
   },
   public: {
     Enums: {
+      api_status: ["active", "inactive"],
       app_permissions: [
         "roles.manage",
         "billing.manage",
         "settings.manage",
         "members.manage",
         "invites.manage",
+        "tickets.update",
+        "tickets.delete",
       ],
       billing_provider: ["stripe", "lemon-squeezy", "paddle"],
+      message_author: ["customer", "support"],
       notification_channel: ["in_app", "email"],
       notification_type: ["info", "warning", "error"],
       paper_source: ["arxiv", "other"],
@@ -1811,6 +2065,8 @@ export const Constants = {
         "incomplete_expired",
         "paused",
       ],
+      ticket_priority: ["low", "medium", "high"],
+      ticket_status: ["open", "closed", "resolved", "in_progress"],
     },
   },
   storage: {
