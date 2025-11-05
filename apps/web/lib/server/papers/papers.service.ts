@@ -76,8 +76,28 @@ class PapersService {
     }
 
     // Apply topic filtering through paper_topic if topic is specified
+    let filteredPaperIds: string[] | null = null;
     if (topicId) {
-      query = query.eq('paper_topic.topic_id', topicId);
+      const { data: paperTopics } = await this.client
+        .from('paper_topic')
+        .select('paper_id')
+        .eq('topic_id', topicId);
+      
+      if (paperTopics && paperTopics.length > 0) {
+        filteredPaperIds = paperTopics.map(pt => pt.paper_id);
+      } else {
+        return {
+          data: [],
+          count: 0,
+          pageSize: limit,
+          page: params.page,
+          pageCount: 0,
+        };
+      }
+    }
+
+    if (filteredPaperIds) {
+      query = query.in('id', filteredPaperIds);
     }
 
     // Filter by source
@@ -206,7 +226,7 @@ class PapersService {
       paperId = data.id;
     }
 
-    // Auto-associate paper with relevant topics (including other users' topics)
+    // Auto-associate paper with current search topic only
     await this.autoAssociatePaperWithTopics(paperId, paper, userId, searchQuery);
 
     // Get the saved paper with topics
@@ -220,73 +240,39 @@ class PapersService {
   }
 
   /**
-   * Auto-associate paper with relevant topics including other users' topics
+   * Auto-associate paper with current search topic only
    */
   async autoAssociatePaperWithTopics(paperId: string, paper: ArxivPaper, userId: string, searchQuery?: string) {
-    // Get all available topics (not just user's followed topics)
-    const allTopics = await this.getAllTopics();
-    
-    if (allTopics.length === 0) {
-      console.log('No topics available, skipping auto-association');
+    if (!searchQuery?.trim()) {
+      console.log('No search query provided, skipping auto-association');
       return;
     }
 
-    const associations = [];
-    const paperText = `${paper.title} ${paper.summary} ${paper.keywords.join(' ')}`.toLowerCase();
-    const searchTerms = searchQuery ? searchQuery.toLowerCase().split(' ') : [];
-
-    for (const topic of allTopics) {
-      const topicName = topic.name.toLowerCase();
-      
-      // Enhanced matching logic:
-      // 1. Direct topic name match in paper content
-      // 2. Search query matches topic name
-      // 3. Keyword/topic similarity
-      
-      const hasContentMatch = paperText.includes(topicName);
-      const hasSearchMatch = searchTerms.some(term => topicName.includes(term) || term.includes(topicName));
-      
-      if (hasContentMatch || hasSearchMatch) {
-        associations.push({
-          paper_id: paperId,
-          topic_id: topic.id
-        });
-        console.log(`Auto-associated paper with topic: ${topic.name} (content: ${hasContentMatch}, search: ${hasSearchMatch})`);
-      }
+    // Get or create the current search topic
+    const currentTopic = await this.getOrCreateTopic(searchQuery.trim());
+    
+    if (!currentTopic) {
+      console.error('Failed to get or create topic for:', searchQuery);
+      return;
     }
 
-    // Also associate with user's followed topics specifically
-    const userFollowedTopics = await this.getFollowedTopics(userId);
-    for (const topic of userFollowedTopics) {
-      const topicName = topic.name.toLowerCase();
-      const hasMatch = paperText.includes(topicName) || 
-                      searchTerms.some(term => topicName.includes(term));
-      
-      if (hasMatch && !associations.some(a => a.topic_id === topic.id)) {
-        associations.push({
-          paper_id: paperId,
-          topic_id: topic.id
-        });
-        console.log(`Auto-associated paper with user's followed topic: ${topic.name}`);
-      }
-    }
+    // Associate paper only with the current topic
+    const association = {
+      paper_id: paperId,
+      topic_id: currentTopic.id
+    };
 
-    // Insert associations if any matches found
-    if (associations.length > 0) {
-      const { error } = await this.client
+    const { error } = await this.client
       .from('paper_topic')
-      .upsert(associations, { 
+      .upsert([association], { 
         onConflict: 'paper_id,topic_id',
         ignoreDuplicates: true 
       });
 
-      if (error) {
-        console.error('Error auto-associating paper with topics:', error);
-      } else {
-        console.log(`Auto-associated paper with ${associations.length} topics`);
-      }
+    if (error) {
+      console.error('Error associating paper with current topic:', error);
     } else {
-      console.log('No topic matches found for paper:', paper.title);
+      console.log(`Associated paper with current topic: ${currentTopic.name}`);
     }
   }
 
@@ -835,19 +821,56 @@ class PapersService {
     const startOffset = (params.page - 1) * limit;
     const endOffset = startOffset + limit - 1;
 
-    // Get the topic IDs associated with the team
+    // 1. Get the team's topic
     const { data: accountTopics, error: topicError } = await this.client
       .from('account_topic')
       .select('topic_id')
-      .eq('account_id', params.accountId);
+      .eq('account_id', params.accountId)
+      .limit(1); // A team can only have one topic
 
     if (topicError) {
       console.error('Error fetching team topics:', topicError);
       throw topicError;
     }
 
-    const teamTopicIds = accountTopics?.map(at => at.topic_id).filter(Boolean) || [];
+    // If the team doesn't have a topic, return an empty result
+    if (!accountTopics || accountTopics.length === 0) {
+      return {
+        data: [],
+        count: 0,
+        pageSize: limit,
+        page: params.page,
+        pageCount: 0,
+      };
+    }
 
+    const teamTopicId = accountTopics[0]!.topic_id;
+
+    // 2. Get all paper IDs associated with the topic
+    const { data: paperTopics, error: paperTopicError } = await this.client
+      .from('paper_topic')
+      .select('paper_id')
+      .eq('topic_id', teamTopicId);
+
+    if (paperTopicError) {
+      console.error('Error fetching team paper topics:', paperTopicError);
+      throw paperTopicError;
+    }
+
+    // If there are no associated papers, return an empty result
+    if (!paperTopics || paperTopics.length === 0) {
+      return {
+        data: [],
+        count: 0,
+        pageSize: limit,
+        page: params.page,
+        pageCount: 0,
+      };
+    }
+
+    const paperIds = paperTopics.map(pt => pt.paper_id);
+
+    // 3. Query the paper data
     let query = this.client
       .from('papers')
       .select(`
@@ -864,61 +887,18 @@ class PapersService {
       `, { 
         count: 'exact'
       })
+      .in('id', paperIds) // Only query papers related to the team's topic
       .range(startOffset, endOffset);
 
-    // If the team has associated topics, only show papers related to those topics
-    if (teamTopicIds.length > 0) {
-      const { data: paperIds } = await this.client
-        .from('paper_topic')
-        .select('paper_id')
-        .in('topic_id', teamTopicIds);
-
-      if (paperIds && paperIds.length > 0) {
-        const paperIdList = paperIds.map(p => p.paper_id);
-        query = query.in('id', paperIdList);
-      } else {
-        // If the team has no associated topics, return an empty result
-        return {
-          data: [],
-          count: 0,
-          pageSize: limit,
-          page: params.page,
-          pageCount: 0,
-        };
-      }
-    }
-
-    let topicId = params.topic;
-    if (params.topic) {
-      const { data: topicData } = await this.client
-        .from('topics')
-        .select('id')
-        .eq('name', params.topic)
-        .single();
-      
-      if (topicData) {
-        topicId = topicData.id;
-      } else {
-        topicId = undefined;
-      }
-    }
-
-    // Filter by specific topic if provided
-    if (topicId) {
-      query = query.eq('paper_topic.topic_id', topicId);
-    }
-
-    // Filter by source
+    // Other filtering conditions
     if (params.source) {
       query = query.eq('source', params.source);
     }
 
-    // Search by title or summary
     if (params.query) {
       query = query.or(`title.ilike.%${params.query}%,summary.ilike.%${params.query}%`);
     }
 
-    // Sorting papers
     const sortBy = params.sortBy ?? 'published';
     const sortOrder = params.sortOrder ?? 'desc';
     query = query.order(sortBy, { ascending: sortOrder === 'asc' });

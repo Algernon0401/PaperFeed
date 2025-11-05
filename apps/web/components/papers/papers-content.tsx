@@ -27,6 +27,7 @@ export function PapersContent({
   const [isLoading, setIsLoading] = useState(true);
   const [currentTopic, setCurrentTopic] = useState(initialTopic);
   const [isLoadingTopic, setIsLoadingTopic] = useState(canEditTopics && account);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   useEffect(() => {
     const fetchTeamTopic = async () => {
@@ -83,10 +84,14 @@ export function PapersContent({
     };
 
     fetchPapers();
-  }, [initialPage, currentTopic, initialSource, initialQuery, account]);
+  }, [initialPage, currentTopic, initialSource, initialQuery, account, refreshTrigger]);
 
   const handleTopicChange = (newTopic: string) => {
     setCurrentTopic(newTopic);
+  };
+
+  const refreshPapers = () => {
+    setRefreshTrigger(prev => prev + 1);
   };
 
   if (isLoading || isLoadingTopic) {
@@ -108,7 +113,10 @@ export function PapersContent({
         />
       )}
       
-      <SearchSection initialTopic={currentTopic} />
+      <SearchSection 
+        initialTopic={currentTopic} 
+        onSearchComplete={refreshPapers}
+      />
       <PapersDataTable initialData={papersData} />
     </div>
   );
