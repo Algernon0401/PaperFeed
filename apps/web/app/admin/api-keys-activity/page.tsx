@@ -18,7 +18,7 @@ interface AdminAPIPageProps {
 }
 
 export const metadata = {
-  title: `API Management`,
+  title: `API Keys Activity`,
 };
 
 
@@ -44,8 +44,8 @@ async function APIManagementPage(props: AdminAPIPageProps) {
       <PageBody>
         <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between w-full">
             <div>
-                <h1 className='text-2xl font-bold text-gray-900'>API Management</h1>
-                <p className="text-muted-foreground text-xs">Manage Platform OpenAI Keys and Model Configurations</p>
+                <h1 className='text-2xl font-bold text-gray-900'>API Keys Activity</h1>
+                <p className="text-muted-foreground text-xs">Track key changes and recent activity across accounts</p>
             </div>
         </div>
         <ServerDataLoader

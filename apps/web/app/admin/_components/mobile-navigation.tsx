@@ -26,7 +26,7 @@ export function AdminMobileNavigation() {
         </DropdownMenuItem>
 
         <DropdownMenuItem>
-          <Link href={'/admin/api-management'}>API Management</Link>
+          <Link href={'/admin/api-keys-activity'}>API Management</Link>
         </DropdownMenuItem>
 
       </DropdownMenuContent>

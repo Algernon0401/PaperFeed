@@ -55,15 +55,15 @@ export function AdminSidebar() {
                 </Link>
               </SidebarMenuButton>
               <SidebarMenuButton
-                isActive={path.includes('/admin/api-management')}
+                isActive={path.includes('/admin/api-keys-activity')}
                 asChild
               >
                 <Link
                   className={'flex size-full gap-2.5'}
-                  href={'/admin/api-management'}
+                  href={'/admin/api-keys-activity'}
                 >
                   <Key className={'h-4'} />
-                  <span>API Management</span>
+                  <span>API Keys Activity</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenu>

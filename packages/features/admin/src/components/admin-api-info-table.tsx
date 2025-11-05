@@ -161,7 +161,7 @@ function getColumns():ColumnDef<AccountWithCount, unknown>[]  {
           <Link
             prefetch={false}
             className={'hover:underline'}
-            href={`/admin/api-management/${row.original.id}`}
+            href={`/admin/api-keys-activity/${row.original.id}`}
           >
             {row.original.name}
           </Link>
@@ -186,7 +186,7 @@ function getColumns():ColumnDef<AccountWithCount, unknown>[]  {
     {
       id: 'details',
       cell: ({ row }) => (
-        <Link href={`/admin/api-management/${row.original.id}`}>
+        <Link href={`/admin/api-keys-activity/${row.original.id}`}>
           <Button size="sm" variant="outline">
             View More
           </Button>
