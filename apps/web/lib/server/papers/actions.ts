@@ -377,3 +377,165 @@ export async function batchAssociatePapersWithTopicsAction(): Promise<{
     };
   }
 }
+
+export async function updateTeamTopicAction(accountSlug: string, topicName: string) {
+  const client = getSupabaseServerClient();
+  const papersService = createPapersService(client);
+
+  try {
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) {
+      return { success: false, error: 'User not authenticated' };
+    }
+
+    const { data: accountData, error: accountError } = await client
+      .from('accounts')
+      .select('id, is_personal_account')
+      .eq('slug', accountSlug)
+      .single();
+
+    if (accountError || !accountData) {
+      return { success: false, error: 'Team not found' };
+    }
+
+    const accountId = accountData.id;
+
+    const { data: membership, error: membershipError } = await client
+      .from('accounts_memberships')
+      .select('account_role')
+      .eq('account_id', accountId)
+      .eq('user_id', user.id)
+      .single();
+
+    if (membershipError || !membership) {
+      return { success: false, error: 'User is not a member of this team' };
+    }
+
+    if (membership.account_role !== 'owner') {
+      return { success: false, error: 'Only team owner can update research topic' };
+    }
+
+    if (accountData.is_personal_account) {
+      return { success: false, error: 'Cannot set topic for personal account' };
+    }
+
+    await papersService.updateTeamTopic(accountId, topicName, user.id);
+
+    return {
+      success: true,
+      message: 'Team research topic update successful'
+    };
+
+  } catch (error) {
+    console.error('Update team topic error:', error);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Failed to update team topic'
+    };
+  }
+}
+
+export async function getTeamTopicAction(accountSlug: string) {
+  const client = getSupabaseServerClient();
+  const papersService = createPapersService(client);
+
+  try {
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) {
+      return { success: false, error: 'User not authenticated', data: '' };
+    }
+
+    const { data: accountData, error: accountError } = await client
+      .from('accounts')
+      .select('id')
+      .eq('slug', accountSlug)
+      .single();
+
+    if (accountError || !accountData) {
+      return { success: false, error: 'Team not found', data: '' };
+    }
+
+    const accountId = accountData.id;
+
+    const { data: membership } = await client
+      .from('accounts_memberships')
+      .select('account_role')
+      .eq('account_id', accountId)
+      .eq('user_id', user.id)
+      .single();
+
+    if (!membership) {
+      return { success: false, error: 'User is not a member of this team', data: '' };
+    }
+
+    const topic = await papersService.getTeamTopic(accountId);
+    return { success: true, data: topic };
+
+  } catch (error) {
+    console.error('Get team topic error:', error);
+    return { success: false, error: 'Failed to get team topic', data: '' };
+  }
+}
+
+export async function getTeamPapersAction(
+  accountSlug: string,
+  page: number = 1, 
+  query?: string, 
+  topic?: string, 
+  source?: 'arxiv' | 'other',
+  sortBy?: 'published' | 'created_at' | 'title',
+  sortOrder?: 'asc' | 'desc'
+) {
+  const client = getSupabaseServerClient();
+  const papersService = createPapersService(client);
+
+  try {
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) {
+      throw new Error('User not authenticated');
+    }
+
+    const { data: accountData, error: accountError } = await client
+      .from('accounts')
+      .select('id')
+      .eq('slug', accountSlug)
+      .single();
+
+    if (accountError || !accountData) {
+      throw new Error('Team not found');
+    }
+
+    const accountId = accountData.id;
+
+    const { data: membership } = await client
+      .from('accounts_memberships')
+      .select('account_role')
+      .eq('account_id', accountId)
+      .eq('user_id', user.id)
+      .single();
+
+    if (!membership) {
+      throw new Error('User is not a member of this team');
+    }
+
+    return await papersService.getTeamPapers({
+      accountId,
+      page,
+      query,
+      topic,
+      source,
+      sortBy,
+      sortOrder,
+      limit: 20
+    });
+  } catch (error) {
+    console.error('Get team papers error:', error);
+    return {
+      data: [],
+      count: 0,
+      pageSize: 20,
+      page: 1,
+      pageCount: 0
+    };
+  }
+}

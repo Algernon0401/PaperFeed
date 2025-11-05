@@ -7,7 +7,7 @@ import { Trans } from '@kit/ui/trans';
 import { createI18nServerInstance } from '~/lib/i18n/i18n.server';
 import { withI18n } from '~/lib/i18n/with-i18n';
 
-import { PapersContent } from '../_components/papers-content';
+import { PapersContent } from '~/components/papers/papers-content';
 
 interface PapersPageProps {
   params: Promise<{ account: string }>;
@@ -43,6 +43,7 @@ function PapersPage({ params, searchParams }: PapersPageProps) {
           initialTopic={topic}
           initialSource={source}
           initialPage={page}
+          canEditTopics={false}
         />
       </PageBody>
     </>

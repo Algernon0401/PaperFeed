@@ -205,14 +205,26 @@ create policy select_account_topic
   on public.account_topic
   for select
   to authenticated
-  using (account_id = auth.uid());
+  using (
+    exists (
+      select 1 from public.accounts
+      where accounts.id = account_topic.account_id
+      and accounts.primary_owner_user_id = auth.uid()
+    )
+  );
 
 -- insert policy: users can create their own account-topic associations
 create policy insert_account_topic
   on public.account_topic
   for insert
   to authenticated
-  with check (account_id = auth.uid());
+  with check (
+    exists (
+      select 1 from public.accounts
+      where accounts.id = account_topic.account_id
+      and accounts.primary_owner_user_id = auth.uid()
+    )
+  );
 
 -- update policy: users can update their own account-topic associations
 create policy update_account_topic
@@ -220,14 +232,26 @@ create policy update_account_topic
   for update
   to authenticated
   using (account_id = auth.uid())
-  with check (account_id = auth.uid());
+  with check (
+    exists (
+      select 1 from public.accounts
+      where accounts.id = account_topic.account_id
+      and accounts.primary_owner_user_id = auth.uid()
+    )
+  );
 
 -- delete policy: users can delete their own account-topic associations
 create policy delete_account_topic
   on public.account_topic
   for delete
   to authenticated
-  using (account_id = auth.uid());
+  using (
+    exists (
+      select 1 from public.accounts
+      where accounts.id = account_topic.account_id
+      and accounts.primary_owner_user_id = auth.uid()
+    )
+  );
 
 -- create update time trigger function
 create or replace function public.update_updated_at_column()

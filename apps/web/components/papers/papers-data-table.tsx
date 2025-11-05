@@ -120,7 +120,7 @@ export function PapersDataTable({ initialData }: PapersDataTableProps) {
             )}
 
             {/* Display topics associated with the paper */}
-            {paper.paper_topic.length > 0 && (
+            {/* {paper.paper_topic.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-2">
                 {paper.paper_topic.map(({ topic }) => (
                   <span
@@ -131,7 +131,7 @@ export function PapersDataTable({ initialData }: PapersDataTableProps) {
                   </span>
                 ))}
               </div>
-            )}
+            )} */}
 
             {/* Display expanded information when toggled */}
             {expandedPaperId === paper.id && (

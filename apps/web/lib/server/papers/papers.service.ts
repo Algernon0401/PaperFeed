@@ -14,6 +14,7 @@ export interface PapersQueryParams {
   source?: 'arxiv' | 'other';
   sortBy?: 'published' | 'created_at' | 'title';
   sortOrder?: 'asc' | 'desc';
+  accountId?: string; // team id
 }
 
 export type PaperWithTopics = Database['public']['Tables']['papers']['Row'] & {
@@ -59,9 +60,24 @@ class PapersService {
       })
       .range(startOffset, endOffset);
 
-    // Apply topic filtering through paper_topic if topic is specified
+    let topicId = params.topic;
     if (params.topic) {
-      query = query.eq('paper_topic.topic_id', params.topic);
+      const { data: topicData } = await this.client
+        .from('topics')
+        .select('id')
+        .eq('name', params.topic)
+        .single();
+      
+      if (topicData) {
+        topicId = topicData.id;
+      } else {
+        topicId = undefined;
+      }
+    }
+
+    // Apply topic filtering through paper_topic if topic is specified
+    if (topicId) {
+      query = query.eq('paper_topic.topic_id', topicId);
     }
 
     // Filter by source
@@ -686,5 +702,332 @@ class PapersService {
       ...topic,
       paper_count: paperCounts[topic.id] || 0
     }));
+  }
+
+  /**
+   * Update team research topic by managing account_topic relationships
+   */
+  async updateTeamTopic(accountId: string, topicName: string, userId: string) {
+    // Validate input
+    if (!topicName.trim()) {
+      throw new Error('Topic name cannot be empty');
+    }
+    // Validate that this is a team account
+    const { data: account, error: accountError } = await this.client
+      .from('accounts')
+      .select('is_personal_account')
+      .eq('id', accountId)
+      .single();
+
+    if (accountError) {
+      console.error('Error finding account:', accountError);
+      throw new Error('Team not found');
+    }
+
+    if (account.is_personal_account) {
+      throw new Error('Cannot set topic for personal account');
+    }
+
+    // Get or create the topic
+    const topic = await this.getOrCreateTopic(topicName.trim());
+
+    // Delete existing topic associations for the team
+    const { error: deleteError } = await this.client
+      .from('account_topic')
+      .delete()
+      .eq('account_id', accountId);
+
+    if (deleteError) {
+      console.error('Error deleting existing team topics:', deleteError);
+      throw deleteError;
+    }
+
+    // Create a new topic association for the team
+    const { error: insertError } = await this.client
+      .from('account_topic')
+      .insert({
+        account_id: accountId,
+        topic_id: topic.id,
+        created_at: new Date().toISOString()
+      });
+
+    if (insertError) {
+      console.error('Error creating team topic association:', insertError);
+      throw insertError;
+    }
+
+    return { 
+      accountId, 
+      topic: topicName,
+      topicId: topic.id
+    };
+  }
+
+  /**
+   * Get team research topic from account_topic table
+   */
+  async getTeamTopic(accountId: string): Promise<string> {
+    try {
+      // Get the topic associated with the team
+      const { data: accountTopics, error } = await this.client
+        .from('account_topic')
+        .select(`
+          topic:topics (
+            id,
+            name,
+            description
+          )
+        `)
+        .eq('account_id', accountId)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (error) {
+        console.error('Error getting team topic:', error);
+        return '';
+      }
+
+      if (!accountTopics || accountTopics.length === 0) {
+        return '';
+      }
+
+      // Return the latest topic name
+      return accountTopics?.[0]?.topic?.name || '';
+
+    } catch (error) {
+      console.error('Error in getTeamTopic:', error);
+      return '';
+    }
+  }
+
+  /**
+   * Get team topic with full topic object
+   */
+  async getTeamTopicWithDetails(accountId: string) {
+    try {
+      const { data: accountTopics, error } = await this.client
+        .from('account_topic')
+        .select(`
+          topic:topics (*)
+        `)
+        .eq('account_id', accountId)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (error) {
+        console.error('Error getting team topic details:', error);
+        return null;
+      }
+
+      return accountTopics?.[0]?.topic || null;
+
+    } catch (error) {
+      console.error('Error in getTeamTopicWithDetails:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Get papers for a specific team based on account_topic associations
+   */
+  async getTeamPapers(params: PapersQueryParams & { accountId: string }) {
+    const limit = params.limit ?? 20;
+    const startOffset = (params.page - 1) * limit;
+    const endOffset = startOffset + limit - 1;
+
+    // Get the topic IDs associated with the team
+    const { data: accountTopics, error: topicError } = await this.client
+      .from('account_topic')
+      .select('topic_id')
+      .eq('account_id', params.accountId);
+
+    if (topicError) {
+      console.error('Error fetching team topics:', topicError);
+      throw topicError;
+    }
+
+    const teamTopicIds = accountTopics?.map(at => at.topic_id).filter(Boolean) || [];
+
+    let query = this.client
+      .from('papers')
+      .select(`
+        *,
+        paper_topic (
+          topic:topics (
+            id,
+            name,
+            description,
+            created_at,
+            updated_at
+          )
+        )
+      `, { 
+        count: 'exact'
+      })
+      .range(startOffset, endOffset);
+
+    // If the team has associated topics, only show papers related to those topics
+    if (teamTopicIds.length > 0) {
+      const { data: paperIds } = await this.client
+        .from('paper_topic')
+        .select('paper_id')
+        .in('topic_id', teamTopicIds);
+
+      if (paperIds && paperIds.length > 0) {
+        const paperIdList = paperIds.map(p => p.paper_id);
+        query = query.in('id', paperIdList);
+      } else {
+        // If the team has no associated topics, return an empty result
+        return {
+          data: [],
+          count: 0,
+          pageSize: limit,
+          page: params.page,
+          pageCount: 0,
+        };
+      }
+    }
+
+    let topicId = params.topic;
+    if (params.topic) {
+      const { data: topicData } = await this.client
+        .from('topics')
+        .select('id')
+        .eq('name', params.topic)
+        .single();
+      
+      if (topicData) {
+        topicId = topicData.id;
+      } else {
+        topicId = undefined;
+      }
+    }
+
+    // Filter by specific topic if provided
+    if (topicId) {
+      query = query.eq('paper_topic.topic_id', topicId);
+    }
+
+    // Filter by source
+    if (params.source) {
+      query = query.eq('source', params.source);
+    }
+
+    // Search by title or summary
+    if (params.query) {
+      query = query.or(`title.ilike.%${params.query}%,summary.ilike.%${params.query}%`);
+    }
+
+    // Sorting papers
+    const sortBy = params.sortBy ?? 'published';
+    const sortOrder = params.sortOrder ?? 'desc';
+    query = query.order(sortBy, { ascending: sortOrder === 'asc' });
+
+    const { data, error, count } = await query;
+
+    if (error) {
+      console.error('Error fetching team papers:', error);
+      throw error;
+    }
+
+    const typedData = (data ?? []) as PaperWithTopics[];
+
+    return {
+      data: typedData,
+      count: count ?? 0,
+      pageSize: limit,
+      page: params.page,
+      pageCount: Math.ceil((count ?? 0) / limit),
+    };
+  }
+
+  /**
+   * Save paper for a team and auto-associate with team's topics
+   */
+  async saveTeamPaper(paper: ArxivPaper, accountId: string, userId: string, searchQuery?: string) {
+    // Check team membership
+    const { data: membership, error: membershipError } = await this.client
+      .from('accounts_memberships')
+      .select('account_role')
+      .eq('account_id', accountId)
+      .eq('user_id', userId)
+      .single();
+
+    if (membershipError || !membership) {
+      throw new Error('User is not a member of this team');
+    }
+
+    // Check if the paper already exists
+    const { data: existingPaper } = await this.client
+      .from('papers')
+      .select('id')
+      .eq('title', paper.title)
+      .single();
+
+    let paperId: string;
+
+    if (existingPaper) {
+      paperId = existingPaper.id;
+    } else {
+      // Insert new paper
+      const { data, error } = await this.client
+        .from('papers')
+        .insert({
+          title: paper.title,
+          authors: paper.authors,
+          summary: paper.summary,
+          published: paper.published.toISOString(),
+          pdf_url: paper.pdfUrl,
+          link: paper.link,
+          subjects: paper.subjects,
+          keywords: paper.keywords,
+          source: 'arxiv'
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error saving team paper:', error);
+        throw error;
+      }
+
+      paperId = data.id;
+    }
+
+    // Get the topics associated with the team
+    const { data: teamTopics } = await this.client
+      .from('account_topic')
+      .select('topic_id')
+      .eq('account_id', accountId);
+
+    const teamTopicIds = teamTopics?.map(tt => tt.topic_id) || [];
+
+    // Automatically associate the paper with the team's topics
+    if (teamTopicIds.length > 0) {
+      const associations = teamTopicIds.map(topicId => ({
+        paper_id: paperId,
+        topic_id: topicId
+      }));
+
+      const { error: associationError } = await this.client
+        .from('paper_topic')
+        .upsert(associations, {
+          onConflict: 'paper_id,topic_id',
+          ignoreDuplicates: true
+        });
+
+      if (associationError) {
+        console.error('Error associating paper with team topics:', associationError);
+      }
+    }
+
+    // Retrieve the saved paper
+    const savedPaper = await this.getPaperById(paperId);
+    
+    if (!savedPaper) {
+      throw new Error(`Failed to retrieve saved team paper with ID: ${paperId}`);
+    }
+
+    return savedPaper;
   }
 }
