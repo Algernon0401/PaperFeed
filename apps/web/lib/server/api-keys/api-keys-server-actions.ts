@@ -42,6 +42,7 @@ export const createApiKeyAction = enhanceAction(
     }
     //回头给OPENAI传key调用decrypt函数
     const encryptedApiKey = encrypt(params.apiKey, encryptionKey);
+
     // 在 insert 语句中直接使用传入的 accountId
     const { error: insertError } = await client.from('openai_api_configs').insert({
       display_name: params.name,
@@ -53,6 +54,7 @@ export const createApiKeyAction = enhanceAction(
       notes: params.notes,
       allowed_models: params.allowedModels, // 确保数据库中有此列
       update_by: user.id,
+      update_by_name: (user?.email as string) ?? 'Unknown',
     });
 
     if (insertError) {

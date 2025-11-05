@@ -99,10 +99,9 @@ async function APIManagementPage(props: AdminAPIPageProps) {
             client={client}
             page={page}
             select={`
-            id, account_id, display_name, status, priority, custom_api_url, created_at, updated_at,update_by, allowed_models,
+            id, account_id, display_name, status, priority, custom_api_url, created_at, updated_at,update_by, update_by_name, allowed_models,
             account:accounts!inner(id, name, is_personal_account)
             `}
-            // updated_by_user:accounts!openai_api_configs_update_by_fkey(id, name)
             where={(queryBuilder) => {
               const { account_type: type, query } = searchParams;
               queryBuilder.order('created_at', { ascending: false });

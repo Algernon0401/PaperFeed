@@ -4,15 +4,10 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Tables } from '@kit/supabase/database';
 import { DataTable } from '@kit/ui/enhanced-data-table';
 
-// type KeyBase = Pick<
-//   Tables<'openai_api_configs'>,
-//   'id' | 'account_id' | 'display_name' | 'status' | 'priority' | 'custom_api_url' | 'created_at' | 'updated_at' | 'allowed_models'
-// >;
 type KeyBase = Tables<'openai_api_configs'>
 type AccountLite = Pick<Tables<'accounts'>, 'id' | 'name' | 'is_personal_account'>;
 type KeyWithAccount = KeyBase & {
   account: AccountLite | null;
-  // updated_by_user?: AccountLite | null;
 };
 
 export function AdminAPIKeyTable(
@@ -91,13 +86,7 @@ function getColumns():ColumnDef<KeyWithAccount, unknown>[]  {
     {
       id: 'UpdatedAt',
       header: 'Last Update',
-      // cell: ({ row }) => new Date(row.original.updated_at).toLocaleString(),
-      cell: ({ row }) => row.original.update_by ?? '—',
-      // cell: ({ row }) => row.original.updated_by_user?.name ?? '—',
-    //   cell: ({ row }) => {
-    // console.log('row.original:', row.original);
-    // // return row.original.updated_by_user ?? '—';
-    //   }
+      cell: ({ row }) => row.original.update_by_name ?? '—',
     },
     
   ];

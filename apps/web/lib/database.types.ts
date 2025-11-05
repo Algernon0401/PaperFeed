@@ -483,6 +483,7 @@ export type Database = {
           priority: number
           status: Database["public"]["Enums"]["api_status"]
           update_by: string | null
+          update_by_name: string | null
           updated_at: string
         }
         Insert: {
@@ -499,6 +500,7 @@ export type Database = {
           priority?: number
           status?: Database["public"]["Enums"]["api_status"]
           update_by?: string | null
+          update_by_name?: string | null
           updated_at?: string
         }
         Update: {
@@ -515,6 +517,7 @@ export type Database = {
           priority?: number
           status?: Database["public"]["Enums"]["api_status"]
           update_by?: string | null
+          update_by_name?: string | null
           updated_at?: string
         }
         Relationships: [
