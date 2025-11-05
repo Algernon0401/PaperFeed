@@ -682,6 +682,65 @@ export type Database = {
           },
         ]
       }
+      paper_vectors: {
+        Row: {
+          abstract_embedding: string | null
+          generated_at: string | null
+          generated_by_account_id: string | null
+          id: string
+          metadata_embedding: string | null
+          paper_id: string
+          title_embedding: string | null
+        }
+        Insert: {
+          abstract_embedding?: string | null
+          generated_at?: string | null
+          generated_by_account_id?: string | null
+          id?: string
+          metadata_embedding?: string | null
+          paper_id: string
+          title_embedding?: string | null
+        }
+        Update: {
+          abstract_embedding?: string | null
+          generated_at?: string | null
+          generated_by_account_id?: string | null
+          id?: string
+          metadata_embedding?: string | null
+          paper_id?: string
+          title_embedding?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_vectors_generated_by_account_id_fkey"
+            columns: ["generated_by_account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_vectors_generated_by_account_id_fkey"
+            columns: ["generated_by_account_id"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_vectors_generated_by_account_id_fkey"
+            columns: ["generated_by_account_id"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paper_vectors_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: true
+            referencedRelation: "papers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       papers: {
         Row: {
           authors: string[]
@@ -1061,6 +1120,52 @@ export type Database = {
         }
         Relationships: []
       }
+      user_topics: {
+        Row: {
+          account_id: string
+          created_at: string | null
+          id: string
+          topic_embedding: string | null
+          topic_text: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string | null
+          id?: string
+          topic_embedding?: string | null
+          topic_text: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string | null
+          id?: string
+          topic_embedding?: string | null
+          topic_text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_topics_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_topics_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_topics_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       user_account_workspace: {
@@ -1104,6 +1209,10 @@ export type Database = {
           invitations: Database["public"]["CompositeTypes"]["invitation"][]
         }
         Returns: Database["public"]["Tables"]["invitations"]["Row"][]
+      }
+      binary_quantize: {
+        Args: { "": string } | { "": unknown }
+        Returns: unknown
       }
       can_action_account_member: {
         Args: { target_team_account_id: string; target_user_id: string }
@@ -1194,6 +1303,22 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      halfvec_avg: {
+        Args: { "": number[] }
+        Returns: unknown
+      }
+      halfvec_out: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      halfvec_send: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      halfvec_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
+      }
       has_active_subscription: {
         Args: { target_account_id: string }
         Returns: boolean
@@ -1226,6 +1351,22 @@ export type Database = {
         }
         Returns: boolean
       }
+      hnsw_bit_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnsw_halfvec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnsw_sparsevec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      hnswhandler: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
       is_aal2: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -1254,9 +1395,54 @@ export type Database = {
         Args: { account_id: string; user_id: string }
         Returns: boolean
       }
+      ivfflat_bit_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      ivfflat_halfvec_support: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      ivfflathandler: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      l2_norm: {
+        Args: { "": unknown } | { "": unknown }
+        Returns: number
+      }
+      l2_normalize: {
+        Args: { "": string } | { "": unknown } | { "": unknown }
+        Returns: string
+      }
+      match_papers_weighted: {
+        Args: {
+          abstract_weight: number
+          match_count: number
+          metadata_weight: number
+          query_embedding: string
+          title_weight: number
+        }
+        Returns: {
+          paper_id: string
+          weighted_similarity: number
+        }[]
+      }
       revoke_nonce: {
         Args: { p_id: string; p_reason?: string }
         Returns: boolean
+      }
+      sparsevec_out: {
+        Args: { "": unknown }
+        Returns: unknown
+      }
+      sparsevec_send: {
+        Args: { "": unknown }
+        Returns: string
+      }
+      sparsevec_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
       }
       team_account_workspace: {
         Args: { account_slug: string }
@@ -1331,6 +1517,30 @@ export type Database = {
           trial_starts_at: string | null
           updated_at: string
         }
+      }
+      vector_avg: {
+        Args: { "": number[] }
+        Returns: string
+      }
+      vector_dims: {
+        Args: { "": string } | { "": unknown }
+        Returns: number
+      }
+      vector_norm: {
+        Args: { "": string }
+        Returns: number
+      }
+      vector_out: {
+        Args: { "": string }
+        Returns: unknown
+      }
+      vector_send: {
+        Args: { "": string }
+        Returns: string
+      }
+      vector_typmod_in: {
+        Args: { "": unknown[] }
+        Returns: number
       }
       verify_nonce: {
         Args: {

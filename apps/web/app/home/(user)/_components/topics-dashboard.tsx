@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { 
   followTopicAction, 
   unfollowTopicAction, 
-  createTopicAction,
+  upsertTopicWithEmbeddingAction,
   getUserTopicsAction
 } from '~/lib/server/papers/actions';
 
@@ -245,7 +245,7 @@ export function TopicsDashboard({ initialTopics = [] }: TopicsDashboardProps) {
   }, [initialTopics, hasLoaded]);
 
   const handleAddTopic = async (newTopicData: { name: string; description?: string }) => {
-    const result = await createTopicAction(newTopicData.name, newTopicData.description);
+    const result = await upsertTopicWithEmbeddingAction(newTopicData.name, newTopicData.description);
     if (!result.success) {
       throw new Error(result.error || 'Failed to create topic');
     }

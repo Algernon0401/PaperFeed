@@ -3,6 +3,11 @@
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { createPapersService } from './papers.service';
 import { ArxivIntegrationService } from './arxiv-integration.service';
+import OpenAI from 'openai';
+import { Database } from '~/lib/database.types';
+
+import { getApiClientForAccount } from '~/lib/server/api-keys/api-keys.service';
+
 
 interface ResearchTopic {
   id: string;
@@ -26,7 +31,7 @@ export async function searchAndSavePapersAction(
     return { success: false, error: 'Missing required parameters' };
   }
 
-  const client = getSupabaseServerClient();
+  const client = getSupabaseServerClient<Database>();
   const papersService = createPapersService(client);
   const arxivService = new ArxivIntegrationService();
 
@@ -36,21 +41,43 @@ export async function searchAndSavePapersAction(
       return { success: false, error: 'User not authenticated' };
     }
 
-    // Search for existing topics that match the query
+    const accountId = user.id;
+
     const matchingTopics = await papersService.searchTopics(query);
     console.log(`Found ${matchingTopics.length} existing topics matching: ${query}`);
 
     const papers = await arxivService.searchPapers(query, maxResults);
     
     let savedCount = 0;
+    const savedPaperIds: string[] = [];
+
     for (const paper of papers) {
       try {
-        // Pass user ID and search query to enable better topic matching
-        await papersService.savePaper(paper, user.id, query);
-        savedCount++;
+        const savedPaper = await papersService.savePaper(paper, user.id, query);
+        
+        if (savedPaper?.id) { 
+          savedPaperIds.push(savedPaper.id);
+          savedCount++;
+        }
       } catch (error) {
         console.log(`Failed to save paper ${paper.title}:`, error);
       }
+    }
+    
+    if (savedPaperIds.length > 0) {
+      console.log(`[Embed Trigger] Calling embedding action for ${savedPaperIds.length} papers for account ${accountId}...`);
+      
+      generateEmbeddingsForNewPapersAction(accountId, savedPaperIds)
+        .then(result => {
+          if (result.success) {
+            console.log(`[Embed Result] ${result.message}`);
+          } else {
+            console.error(`[Embed Error] Failed to generate embeddings:`, result.error);
+          }
+        })
+        .catch(err => {
+          console.error(`[Embed Call Error] Action failed:`, err);
+        });
     }
     
     return { 
@@ -537,5 +564,366 @@ export async function getTeamPapersAction(
       page: 1,
       pageCount: 0
     };
+  }
+}
+
+/**
+ * @name upsertTopicWithEmbeddingAction
+ * @description Generate and save vectors for topics
+ * Use upon create new topics。
+ */
+export async function upsertTopicWithEmbeddingAction(
+  name: string,
+  description?: string,
+): Promise<{ 
+  success: boolean; 
+  data?: ResearchTopic;
+  error?: string; 
+  message?: string 
+}> {
+  const client = getSupabaseServerClient<Database>();
+  const papersService = createPapersService(client);
+
+  // Verify User
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) {
+    return { success: false, error: 'User not authenticated' };
+  }
+
+  const accountId = user.id;
+  const topicText = name.trim();
+
+  // Get OpenAI Client
+  let openai: OpenAI;
+  try {
+    openai = await getApiClientForAccount(accountId); 
+  } catch (e) {
+    return { success: false, error: (e as Error).message };
+  }
+
+  try {
+    // Generate Vectors for Topics
+    const embeddingResponse = await openai.embeddings.create({
+      model: 'text-embedding-3-small',
+      input: topicText,
+    });
+
+    const topicEmbedding = embeddingResponse.data?.[0]?.embedding;
+    if (!topicEmbedding) {
+      throw new Error('Failed to generate embedding for the topic.');
+    }
+
+    // Save Vectors
+    const { error: topicUpsertError } = await client
+      .from('user_topics')
+      .upsert(
+        { 
+          account_id: accountId, 
+          topic_text: topicText, 
+          topic_embedding: topicEmbedding as any 
+        },
+        { onConflict: 'account_id, topic_text' }
+      );
+
+    if (topicUpsertError) {
+      console.error('Error upserting topic vector:', topicUpsertError);
+      throw new Error(`Database error: Failed to save topic vector.`);
+    }
+
+    // compatible
+    const topic = await papersService.getOrCreateTopic(topicText, description, user.id);
+    try {
+      await papersService.followTopic(topic.id, user.id);
+    } catch (e: any) {
+      if (!e.message?.includes('duplicate key')) {
+        console.warn('Failed to link topic in old table structure:', e);
+      }
+    }
+    
+    const researchTopic: ResearchTopic = {
+      ...topic,
+      paper_count: 0,
+      is_followed: true
+    };
+
+    return { 
+      success: true,
+      message: `Topic "${topicText}" saved successfully.`,
+      data: researchTopic
+    };
+  } catch (error) {
+    console.error('Upsert Topic Error:', error);
+    return { success: false, error: (error as Error).message };
+  }
+}
+
+
+/**
+ * @name generateEmbeddingsForNewPapersAction
+ * @description Generate vectors for papers.
+ * Use after got new papers.
+ */
+export async function generateEmbeddingsForNewPapersAction(
+  accountId: string, 
+  paperIds: string[]
+): Promise<{ 
+  success: boolean; 
+  message?: string; 
+  error?: string;
+  processed_count?: number; 
+}> {
+  
+  if (!paperIds || paperIds.length === 0) {
+    return { success: false, error: "No paper IDs provided." };
+  }
+  if (!accountId) {
+    return { success: false, error: "No account ID provided." };
+  }
+
+  const client = getSupabaseServerClient<Database>();
+  let openai: OpenAI;
+
+  // Skip if no key
+  try {
+    openai = await getApiClientForAccount(accountId);
+  } catch (e) {
+    const errorMsg = (e as Error).message;
+    console.warn(`[Embed Papers] Skipping for account ${accountId}: ${errorMsg}`);
+    return { success: true, message: `Skipped: ${errorMsg}` };
+  }
+
+  try {
+    // Skip papers have vectors already
+    const { data: existingVectors, error: checkError } = await client
+      .from('paper_vectors')
+      .select('paper_id')
+      .in('paper_id', paperIds);
+
+    if (checkError) {
+      console.error("[Embed Papers] Error checking existing vectors:", checkError);
+      throw checkError;
+    }
+
+    const existingPaperIds = new Set(existingVectors.map(v => v.paper_id));
+    const papersToEmbedIds = paperIds.filter(id => !existingPaperIds.has(id));
+
+    if (papersToEmbedIds.length === 0) {
+      return { success: true, message: 'All papers provided were already embedded.' };
+    }
+
+    // Get text from database
+    const { data: papers, error: paperError } = await client
+      .from('papers') 
+      .select('id, title, summary, keywords')
+      .in('id', papersToEmbedIds);
+      
+    if (paperError) throw paperError;
+    if (!papers || papers.length === 0) {
+      return { success: true, message: 'No matching paper records found in database.' };
+    }
+
+    // Embedding
+    const textsToEmbed: string[] = [];
+    const paperIdMap = new Map<number, string>(); // key = text index, value = paper id
+    let textIndex = 0;
+
+    for (const paper of papers) {
+      const title = paper.title || 'No Title';
+      const abstract = paper.summary || 'No Abstract';
+      const metadata = (Array.isArray(paper.keywords) ? paper.keywords.join(' ') : (paper.keywords || '')) || 'No Metadata';
+
+      textsToEmbed.push(title, abstract, metadata);
+      
+      paperIdMap.set(textIndex, paper.id);     // title
+      paperIdMap.set(textIndex + 1, paper.id); // abstract
+      paperIdMap.set(textIndex + 2, paper.id); // metadata
+      textIndex += 3;
+    }
+
+    // Use model
+    const embeddingResponse = await openai.embeddings.create({
+      model: 'text-embedding-3-small',
+      input: textsToEmbed,
+    });
+
+    const embeddings = embeddingResponse.data;
+    if (!embeddings || embeddings.length === 0) {
+        throw new Error('OpenAI API returned no embeddings.');
+    }
+
+    const groupedEmbeddings: Record<string, any> = {};
+
+    for (let i = 0; i < embeddings.length; i++) {
+      const paperId = paperIdMap.get(i);
+      const currentEmbeddingObject = embeddings[i];
+
+      if (!paperId || !currentEmbeddingObject || !currentEmbeddingObject.embedding) {
+        console.warn(`[Embed Papers] Skipping embedding at index ${i}, missing data.`);
+        continue; // skip bad embedding data
+      }
+
+      const embeddingValue = currentEmbeddingObject.embedding; 
+
+      if (!groupedEmbeddings[paperId]) {
+        groupedEmbeddings[paperId] = {
+          paper_id: paperId,
+          generated_by_account_id: accountId,
+        };
+      }
+      
+      const typeIndex = i % 3;
+      if (typeIndex === 0) {
+        groupedEmbeddings[paperId].title_embedding = embeddingValue as any;
+      } else if (typeIndex === 1) {
+        groupedEmbeddings[paperId].abstract_embedding = embeddingValue as any;
+      } else {
+        groupedEmbeddings[paperId].metadata_embedding = embeddingValue as any;
+      }
+    }
+    
+    const vectorsToInsert = Object.values(groupedEmbeddings);
+
+    // save
+    const { error: insertError } = await client
+      .from('paper_vectors')
+      .insert(vectorsToInsert);
+      
+    if (insertError) {
+      if (insertError.code !== '23505') { // ignore UNIQUE err
+        console.error('[Embed Papers] Error inserting paper vectors:', insertError);
+        throw insertError;
+      } else {
+         console.warn('[Embed Papers] A paper vector insert conflicted, likely already processed.');
+      }
+    }
+    
+    return { success: true, message: `Successfully embedded ${vectorsToInsert.length} new papers.`, processed_count: vectorsToInsert.length };
+
+  } catch (error) {
+    console.error('Paper Embedding Error:', error);
+    return { success: false, error: (error as Error).message };
+  }
+}
+
+function averageEmbeddings(embeddings: number[][]): number[] {
+  const dim = embeddings?.[0]?.length;
+
+  if (!embeddings || embeddings.length === 0 || !dim) {
+    // text-embedding-3-small lenth = 1536
+    return new Array(1536).fill(0); 
+  }
+  
+  const avg = new Array(dim).fill(0);
+  
+  for (const vec of embeddings) {
+    if (vec.length !== dim) continue; 
+    for (let i = 0; i < dim; i++) {
+      avg[i] += vec[i];
+    }
+  }
+  
+  for (let i = 0; i < dim; i++) {
+    avg[i] /= embeddings.length;
+  }
+  
+  return avg;
+}
+
+export async function getRankedPaperFeedAction(
+  params: {
+    weights: {
+      title: number;
+      abstract: number;
+      metadata: number;
+    };
+    limit?: number;
+  }
+): Promise<{ 
+  success: boolean; 
+  data?: any[]; 
+  error?: string 
+}> {
+  
+  const { weights, limit = 20 } = params;
+  const client = getSupabaseServerClient<Database>();
+
+  try {
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) {
+      throw new Error('User not authenticated');
+    }
+    
+    const accountId = user.id; 
+
+    const { data: topics, error: topicsError } = await client
+      .from('user_topics')
+      .select('topic_embedding')
+      .eq('account_id', accountId)
+      .filter('topic_embedding', 'is not', null);
+
+    if (topicsError) throw topicsError;
+
+    if (!topics || topics.length === 0) {
+      return { success: true, data: [] }; 
+    }
+
+    const topicEmbeddings = topics
+      .map(t => t.topic_embedding)
+      .filter(Boolean) as unknown as number[][]; 
+
+    if (topicEmbeddings.length === 0) {
+        return { success: true, data: [] }; 
+    }
+
+    const avgQueryVector = averageEmbeddings(topicEmbeddings);
+
+    const { data: rankedPaperLinks, error: rpcError } = await client
+      .rpc('match_papers_weighted', {
+        query_embedding: avgQueryVector as any,
+        title_weight: weights.title,
+        abstract_weight: weights.abstract,
+        metadata_weight: weights.metadata,
+        match_count: limit
+      });
+
+    if (rpcError) {
+      console.error('Error calling RPC match_papers_weighted:', rpcError);
+      throw new Error('Failed to rank papers.');
+    }
+
+    if (!rankedPaperLinks || rankedPaperLinks.length === 0) {
+      return { success: true, data: [] }; 
+    }
+
+    const paperIds = rankedPaperLinks.map(p => p.paper_id);
+
+    const { data: papers, error: paperError } = await client
+      .from('papers')
+      .select(`
+        id, 
+        title, 
+        summary, 
+        authors, 
+        published, 
+        pdf_url,
+        link,
+        keywords,
+        subjects
+      `)
+      .in('id', paperIds);
+
+    if (paperError) throw paperError;
+    if (!papers) return { success: true, data: [] };
+
+    const papersById = new Map(papers.map(p => [p.id, p]));
+    const sortedPapers = rankedPaperLinks
+      .map(link => papersById.get(link.paper_id))
+      .filter(Boolean);
+
+    return { success: true, data: sortedPapers };
+
+  } catch (error) {
+    console.error('Get Ranked Paper Feed Error:', error);
+    return { success: false, error: (error as Error).message };
   }
 }
