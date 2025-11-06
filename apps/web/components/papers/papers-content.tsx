@@ -1,7 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getPapersAction, getTeamPapersAction, getTeamTopicAction } from '~/lib/server/papers/actions';
+import { 
+  getPapersAction, 
+  getTeamPapersAction, 
+  getTeamTopicAction,
+  getRankedPaperFeedAction
+} from '~/lib/server/papers/actions';
 import { SearchSection } from './search-section';
 import { PapersDataTable } from './papers-data-table';
 import { TopicManager } from './topic-manager';
@@ -14,6 +19,12 @@ interface PapersContentProps {
   initialSource?: 'arxiv' | 'other';
   canEditTopics?: boolean;
 }
+
+const PERSONAL_FEED_WEIGHTS = {
+  title: 0.5,
+  abstract: 0.3,
+  metadata: 0.2,
+};
 
 export function PapersContent({ 
   account,
@@ -57,7 +68,6 @@ export function PapersContent({
         let data;
         
         if (account) {
-          // team page
           data = await getTeamPapersAction(
             account,
             initialPage,
@@ -66,18 +76,37 @@ export function PapersContent({
             initialSource
           );
         } else {
-          // personal page
-          data = await getPapersAction(
-            initialPage,
-            initialQuery,
-            currentTopic,
-            initialSource
-          );
+          
+          if (initialQuery || currentTopic) {
+            console.log('Fetching filtered papers...');
+            data = await getPapersAction(
+              initialPage,
+              initialQuery,
+              currentTopic,
+              initialSource
+            );
+          } else {
+            console.log(`Fetching ranked paper feed for page ${initialPage}...`);
+            
+            const result = await getRankedPaperFeedAction({
+              weights: PERSONAL_FEED_WEIGHTS,
+              limit: 20,
+              page: initialPage
+            });
+
+            if (!result.success) {
+              console.error('Failed to fetch ranked feed:', result.error);
+              throw new Error(result.error || 'Failed to fetch ranked feed');
+            }
+            
+            data = result; 
+          }
         }
         
         setPapersData(data);
       } catch (error) {
         console.error('Failed to fetch papers:', error);
+        setPapersData({ data: [], count: 0, pageSize: 20, page: 1, pageCount: 0 });
       } finally {
         setIsLoading(false);
       }
@@ -94,17 +123,32 @@ export function PapersContent({
     setRefreshTrigger(prev => prev + 1);
   };
 
+
   if (isLoading || isLoadingTopic) {
-    return <div>Loading...</div>;
+    return <div>Loading...</div>; 
   }
 
-  if (!papersData) {
-    return <div>No papers found.</div>;
+  if (!papersData || !papersData.data || papersData.data.length === 0) {
+    return (
+      <div className="space-y-6">
+        {canEditTopics && account && (
+          <TopicManager 
+            account={account}
+            currentTopic={currentTopic}
+            onTopicChange={handleTopicChange}
+          />
+        )}
+        <SearchSection 
+          initialTopic={currentTopic} 
+          onSearchComplete={refreshPapers}
+        />
+        <div>No papers found.</div>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
-      {/* The team page displays the topic manager */}
       {canEditTopics && account && (
         <TopicManager 
           account={account}

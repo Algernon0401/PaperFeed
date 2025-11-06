@@ -837,14 +837,23 @@ export async function getRankedPaperFeedAction(
       metadata: number;
     };
     limit?: number;
+    page?: number;
   }
 ): Promise<{ 
   success: boolean; 
   data?: any[]; 
-  error?: string 
+  error?: string;
+  count?: number;
+  pageSize?: number;
+  page?: number;
+  pageCount?: number;
 }> {
   
-  const { weights, limit = 20 } = params;
+  const pageSize = params.limit ?? 20;
+  const page = params.page ?? 1;
+  const offset = (page - 1) * pageSize;
+  const { weights } = params;
+  
   const client = getSupabaseServerClient<Database>();
 
   try {
@@ -864,7 +873,7 @@ export async function getRankedPaperFeedAction(
     if (topicsError) throw topicsError;
 
     if (!topics || topics.length === 0) {
-      return { success: true, data: [] }; 
+      return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
     }
 
     const topicEmbeddings = topics
@@ -872,7 +881,7 @@ export async function getRankedPaperFeedAction(
       .filter(Boolean) as unknown as number[][]; 
 
     if (topicEmbeddings.length === 0) {
-        return { success: true, data: [] }; 
+        return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
     }
 
     const avgQueryVector = averageEmbeddings(topicEmbeddings);
@@ -883,7 +892,8 @@ export async function getRankedPaperFeedAction(
         title_weight: weights.title,
         abstract_weight: weights.abstract,
         metadata_weight: weights.metadata,
-        match_count: limit
+        page_limit: pageSize,
+        page_offset: offset
       });
 
     if (rpcError) {
@@ -892,38 +902,49 @@ export async function getRankedPaperFeedAction(
     }
 
     if (!rankedPaperLinks || rankedPaperLinks.length === 0) {
-      return { success: true, data: [] }; 
+      return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 };
     }
 
+    const totalCount = rankedPaperLinks[0]?.total_count || 0;
+
+    const pageCount = Math.ceil(totalCount / pageSize);
     const paperIds = rankedPaperLinks.map(p => p.paper_id);
 
     const { data: papers, error: paperError } = await client
       .from('papers')
       .select(`
-        id, 
-        title, 
-        summary, 
-        authors, 
-        published, 
-        pdf_url,
-        link,
-        keywords,
-        subjects
+        id, title, summary, authors, published, pdf_url,
+        link, keywords, subjects
       `)
       .in('id', paperIds);
 
     if (paperError) throw paperError;
-    if (!papers) return { success: true, data: [] };
+    if (!papers) return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 };
 
     const papersById = new Map(papers.map(p => [p.id, p]));
     const sortedPapers = rankedPaperLinks
       .map(link => papersById.get(link.paper_id))
       .filter(Boolean);
 
-    return { success: true, data: sortedPapers };
+    return { 
+      success: true, 
+      data: sortedPapers,
+      count: Number(totalCount),
+      pageSize: pageSize,
+      page: page,
+      pageCount: pageCount
+    };
 
   } catch (error) {
     console.error('Get Ranked Paper Feed Error:', error);
-    return { success: false, error: (error as Error).message };
+    return { 
+      success: false, 
+      error: (error as Error).message,
+      data: [],
+      count: 0,
+      pageSize: pageSize,
+      page: 1,
+      pageCount: 0
+    };
   }
 }

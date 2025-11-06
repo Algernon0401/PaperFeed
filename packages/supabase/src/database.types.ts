@@ -1413,18 +1413,20 @@ export type Database = {
       }
       l2_normalize: {
         Args: { "": string } | { "": unknown } | { "": unknown }
-        Returns: string
+        Returns: unknown
       }
       match_papers_weighted: {
         Args: {
           abstract_weight: number
-          match_count: number
           metadata_weight: number
+          page_limit: number
+          page_offset: number
           query_embedding: string
           title_weight: number
         }
         Returns: {
           paper_id: string
+          total_count: number
           weighted_similarity: number
         }[]
       }
