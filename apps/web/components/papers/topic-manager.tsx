@@ -2,6 +2,24 @@
 
 import { useState, useEffect } from 'react';
 import { updateTeamTopicAction, getTeamTopicAction } from '~/lib/server/papers/actions';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@kit/ui/card';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@kit/ui/form';
+import { Button } from '@kit/ui/button';
+import { Input } from '@kit/ui/input';
+import { useForm } from 'react-hook-form';
 
 interface TopicManagerProps {
   account: string;
@@ -11,26 +29,31 @@ interface TopicManagerProps {
 
 export function TopicManager({ account, currentTopic, onTopicChange }: TopicManagerProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [topic, setTopic] = useState(currentTopic);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Update when the currentTopic changes
-  useEffect(() => {
-    setTopic(currentTopic);
-  }, [currentTopic]);
+  const form = useForm({
+    defaultValues: {
+      topic: currentTopic,
+    }
+  });
 
-  const handleSaveTopic = async () => {
-    if (!topic.trim()) return;
+  // Update form when the currentTopic changes
+  useEffect(() => {
+    form.reset({ topic: currentTopic });
+  }, [currentTopic, form]);
+
+  const handleSaveTopic = async (data: { topic: string }) => {
+    if (!data.topic.trim()) return;
     
     setIsLoading(true);
     setError(null);
     
     try {
-      const result = await updateTeamTopicAction(account, topic.trim());
+      const result = await updateTeamTopicAction(account, data.topic.trim());
       
       if (result.success) {
-        onTopicChange(topic.trim());
+        onTopicChange(data.topic.trim());
         setIsEditing(false);
       } else {
         setError(result.error || 'Failed to update topic');
@@ -45,66 +68,84 @@ export function TopicManager({ account, currentTopic, onTopicChange }: TopicMana
 
   const handleCancel = () => {
     setIsEditing(false);
-    setTopic(currentTopic);
+    form.reset({ topic: currentTopic });
     setError(null);
   };
 
   if (isEditing) {
     return (
-      <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-        <h3 className="text-lg font-semibold mb-2">Set Team Research Topic</h3>
-        <div className="flex gap-2 mb-2">
-          <input
-            type="text"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Enter team research topic..."
-            className="flex-1 px-3 py-2 border rounded-md"
-            disabled={isLoading}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                handleSaveTopic();
-              }
-            }}
-          />
-          <button
-            onClick={handleSaveTopic}
-            disabled={isLoading || !topic.trim()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md disabled:opacity-50"
-          >
-            {isLoading ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            onClick={handleCancel}
-            disabled={isLoading}
-            className="px-4 py-2 bg-gray-300 rounded-md"
-          >
-            Cancel
-          </button>
-        </div>
-        {error && (
-          <p className="text-red-600 text-sm">{error}</p>
-        )}
-      </div>
+      <Card className="border-blue-200 bg-blue-50">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg">Set Team Research Topic</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSaveTopic)} className="space-y-3">
+              <div className="flex gap-2 items-end">
+                <FormField
+                  control={form.control}
+                  name="topic"
+                  rules={{ required: "Topic name is required" }}
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <FormLabel>Topic Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Enter team research topic..."
+                          {...field}
+                          disabled={isLoading}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="flex gap-2">
+                  <Button
+                    type="submit"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? 'Saving...' : 'Save'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleCancel}
+                    disabled={isLoading}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+              
+              {error && (
+                <p className="text-red-600 text-sm">{error}</p>
+              )}
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="bg-gray-50 p-4 rounded-lg border">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold">Team Research Topic</h3>
-          <p className="text-gray-600">
-            {topic ? `Current topic: ${topic}` : 'No research topic set yet'}
-          </p>
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-lg">Team Research Topic</CardTitle>
+            <CardDescription>
+              {currentTopic ? `Current topic: ${currentTopic}` : 'No research topic set yet'}
+            </CardDescription>
+          </div>
+          <Button
+            onClick={() => setIsEditing(true)}
+          >
+            {currentTopic ? 'Edit Topic' : 'Set Topic'}
+          </Button>
         </div>
-        <button
-          onClick={() => setIsEditing(true)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-        >
-          {topic ? 'Edit Topic' : 'Set Topic'}
-        </button>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

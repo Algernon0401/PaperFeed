@@ -1,6 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from '@kit/ui/button';
+import {
+  Card,
+  CardContent,
+} from '@kit/ui/card';
 
 interface Paper {
   id: string;
@@ -24,7 +29,6 @@ export function PaperActions({ paper, onPaperDeleted }: PaperActionsProps) {
     setMessage(null);
 
     try {
-
       // const result = await deletePaperAction(paper.id);
       
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -68,33 +72,50 @@ export function PaperActions({ paper, onPaperDeleted }: PaperActionsProps) {
   return (
     <div className="space-y-3">
       {/* Action buttons */}
-      <div className="flex gap-2">
-        <button
+      {/* <div className="flex gap-2">
+        <Button
+          variant="default"
+          size="sm"
           onClick={handleExport}
           disabled={loading}
-          className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700 disabled:bg-gray-400 transition-colors font-medium"
         >
           Export
-        </button>
+        </Button>
         
-        <button
+        <Button
+          variant="destructive"
+          size="sm"
           onClick={handleDelete}
           disabled={loading}
-          className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700 disabled:bg-gray-400 transition-colors font-medium"
         >
-          {loading ? 'Deleting...' : 'Delete'}
-        </button>
-      </div>
+          {loading ? (
+            <>
+              <div className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+              Deleting...
+            </>
+          ) : (
+            'Delete'
+          )}
+        </Button>
+      </div> */}
 
       {/* Message feedback */}
       {message && (
-        <div className={`p-2 rounded text-sm ${
+        <Card className={
           message.type === 'success' 
-            ? 'bg-green-50 text-green-800 border border-green-200' 
-            : 'bg-red-50 text-red-800 border border-red-200'
-        }`}>
-          {message.text}
-        </div>
+            ? 'border-green-200 bg-green-50' 
+            : 'border-red-200 bg-red-50'
+        }>
+          <CardContent className="p-2">
+            <p className={
+              message.type === 'success' 
+                ? 'text-green-800 text-sm' 
+                : 'text-red-800 text-sm'
+            }>
+              {message.text}
+            </p>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

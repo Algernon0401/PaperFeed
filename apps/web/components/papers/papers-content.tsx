@@ -10,6 +10,14 @@ import {
 import { SearchSection } from './search-section';
 import { PapersDataTable } from './papers-data-table';
 import { TopicManager } from './topic-manager';
+import { LoadingOverlay } from "@kit/ui/loading-overlay";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@kit/ui/card';
 
 interface PapersContentProps {
   account?: string;
@@ -123,14 +131,19 @@ export function PapersContent({
     setRefreshTrigger(prev => prev + 1);
   };
 
-
   if (isLoading || isLoadingTopic) {
-    return <div>Loading...</div>; 
+    return (
+      <div>
+        <LoadingOverlay>
+          Loading papers... Please wait.
+        </LoadingOverlay>
+      </div>
+    );
   }
 
   if (!papersData || !papersData.data || papersData.data.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 text-center">
         {canEditTopics && account && (
           <TopicManager 
             account={account}
@@ -142,13 +155,23 @@ export function PapersContent({
           initialTopic={currentTopic} 
           onSearchComplete={refreshPapers}
         />
-        <div>No papers found.</div>
+        <Card className="text-center">
+          <CardContent className="pt-6 pb-8">
+            <div className="space-y-2">
+              <CardTitle className="text-lg">No papers found</CardTitle>
+              <CardDescription>
+                Try adjusting your search criteria or check back later.
+              </CardDescription>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
+      {/* The team page displays the topic manager */}
       {canEditTopics && account && (
         <TopicManager 
           account={account}

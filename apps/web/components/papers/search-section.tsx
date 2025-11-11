@@ -2,6 +2,14 @@
 
 import { useState } from 'react';
 import { searchAndSavePapersAction } from '~/lib/server/papers/actions';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@kit/ui/card';
+import { Button } from '@kit/ui/button';
 
 interface SearchSectionProps {
   initialTopic?: string;
@@ -37,48 +45,70 @@ export function SearchSection({ initialTopic = '', onSearchComplete }: SearchSec
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-6">
-      {/* Topic Information */}
-      {initialTopic && (
-        <div className="mb-4">
-          <p className="text-gray-600">Ready to search papers about: <span className="font-semibold text-gray-900">{initialTopic}</span></p>
-        </div>
-      )}
+    <Card>
+      <CardHeader className="pb-4">
+        <CardDescription>
+          {initialTopic ? (
+            <>Ready to search papers about: <span className="font-semibold text-foreground">{initialTopic}</span></>
+          ) : (
+            'Enter a topic to search for research papers'
+          )}
+        </CardDescription>
+      </CardHeader>
 
-      {/* Search Button */}
-      {!hasSearched && initialTopic && (
-        <div className="mb-4">
-          <button
+      <CardContent className="space-y-4">
+        {/* Search Button */}
+        {!hasSearched && initialTopic && (
+          <Button
             onClick={handleManualSearch}
             disabled={loading}
-            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
+            className="w-full sm:w-auto"
           >
-            {loading ? 'Searching...' : 'Search Papers'}
-          </button>
-        </div>
-      )}
+            {loading ? (
+              <>
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+                Searching...
+              </>
+            ) : (
+              'Search Papers'
+            )}
+          </Button>
+        )}
 
-      {/* Loading State */}
-      {loading && (
-        <div className="p-3 rounded-lg border bg-blue-50 border-blue-200 text-blue-800">
-          <p>Searching for papers about "{initialTopic}"...</p>
-        </div>
-      )}
+        {/* Loading State */}
+        {loading && (
+          <Card className="border-blue-200 bg-blue-50">
+            <CardContent className="p-3">
+              <p className="text-blue-800 text-sm">
+                Searching for papers about "{initialTopic}"...
+              </p>
+            </CardContent>
+          </Card>
+        )}
 
-      {/* Search Result Feedback */}
-      {result && (
-        <div className={`p-3 rounded-lg border ${
-          result.success 
-            ? 'bg-green-50 border-green-200 text-green-800' 
-            : 'bg-red-50 border-red-200 text-red-800'
-        }`}>
-          {result.success ? (
-            <p>Successfully loaded {result.count} papers about "{initialTopic}"!</p>
-          ) : (
-            <p>Error searching for "{initialTopic}": {result.error}</p>
-          )}
-        </div>
-      )}
-    </div>
+        {/* Search Result Feedback */}
+        {result && (
+          <Card className={
+            result.success 
+              ? 'border-green-200 bg-green-50' 
+              : 'border-red-200 bg-red-50'
+          }>
+            <CardContent className="p-3">
+              <p className={
+                result.success 
+                  ? 'text-green-800' 
+                  : 'text-red-800'
+              }>
+                {result.success ? (
+                  <>Successfully loaded {result.count} papers about "{initialTopic}"!</>
+                ) : (
+                  <>Error searching for "{initialTopic}": {result.error}</>
+                )}
+              </p>
+            </CardContent>
+          </Card>
+        )}
+      </CardContent>
+    </Card>
   );
 }
