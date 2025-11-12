@@ -2,14 +2,14 @@
 
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { createPapersService } from './papers.service';
-import { ArxivIntegrationService } from './arxiv-integration.service';
+import { ArxivIntegrationService, type ArxivPaper } from './arxiv-integration.service';
 import OpenAI from 'openai';
 import { Database } from '~/lib/database.types';
 
 import { getApiClientForAccount } from '~/lib/server/api-keys/api-keys.service';
 
 
-interface ResearchTopic {
+export interface ResearchTopic {
   id: string;
   name: string;
   description: string | null;
@@ -293,7 +293,7 @@ export async function getAllTopicsAction() {
 
 export async function searchTopicsAction(query: string): Promise<{
   success: boolean;
-  data?: any[];
+  data?: Partial<ResearchTopic>[];
   error?: string;
 }> {
   const client = getSupabaseServerClient();
@@ -306,7 +306,7 @@ export async function searchTopicsAction(query: string): Promise<{
     }
 
     const topics = await papersService.searchTopics(query);
-    return { success: true, data: topics };
+    return { success: true, data: topics as Partial<ResearchTopic>[] };
   } catch (error) {
     console.error('Search topics error:', error);
     return { success: false, error: 'Failed to search topics', data: [] };
@@ -314,7 +314,7 @@ export async function searchTopicsAction(query: string): Promise<{
 }
 
 export async function savePapersBatchAction(
-  papers: any[],
+  papers: ArxivPaper[],
   userId: string,
   searchQuery?: string
 ): Promise<{
@@ -369,20 +369,21 @@ export async function batchAssociatePapersWithTopicsAction(): Promise<{
     }
 
     let processedCount = 0;
-    const allTopics = await papersService.getAllTopics();
+    const _allTopics = await papersService.getAllTopics();
 
     for (const paper of papers) {
       try {
-        const arxivPaper: any = {
+        const arxivPaper: ArxivPaper = {
+          id: paper.id,
           title: paper.title,
-          summary: paper.summary,
+          summary: paper.summary ?? '',
           keywords: paper.keywords,
           authors: paper.authors,
           published: new Date(paper.published),
-          pdfUrl: paper.pdf_url,
-          link: paper.link,
+          pdfUrl: paper.pdf_url ?? '',
+          link: paper.link ?? '',
           subjects: paper.subjects,
-          source: paper.source
+          source: paper.source as 'arxiv',
         };
 
         await papersService.autoAssociatePaperWithTopics(paper.id, arxivPaper, user.id);
@@ -620,7 +621,7 @@ export async function upsertTopicWithEmbeddingAction(
         { 
           account_id: accountId, 
           topic_text: topicText, 
-          topic_embedding: topicEmbedding as any 
+          topic_embedding: topicEmbedding as unknown as string 
         },
         { onConflict: 'account_id, topic_text' }
       );
@@ -634,8 +635,8 @@ export async function upsertTopicWithEmbeddingAction(
     const topic = await papersService.getOrCreateTopic(topicText, description, user.id);
     try {
       await papersService.followTopic(topic.id, user.id);
-    } catch (e: any) {
-      if (!e.message?.includes('duplicate key')) {
+    } catch (e: unknown) {
+      if (e instanceof Error && !e.message?.includes('duplicate key')) {
         console.warn('Failed to link topic in old table structure:', e);
       }
     }
@@ -764,7 +765,15 @@ export async function generateEmbeddingsForNewPapersAction(
         throw new Error('OpenAI API returned no embeddings.');
     }
 
-    const groupedEmbeddings: Record<string, any> = {};
+    type GroupedVectorEntry = {
+      paper_id: string;
+      generated_by_account_id: string;
+      title_embedding?: string | null;
+      abstract_embedding?: string | null;
+      metadata_embedding?: string | null;
+    };
+
+    const groupedEmbeddings: Record<string, GroupedVectorEntry> = {};
 
     for (let i = 0; i < embeddings.length; i++) {
       const paperId = paperIdMap.get(i);
@@ -786,11 +795,11 @@ export async function generateEmbeddingsForNewPapersAction(
       
       const typeIndex = i % 3;
       if (typeIndex === 0) {
-        groupedEmbeddings[paperId].title_embedding = embeddingValue as any;
+        groupedEmbeddings[paperId].title_embedding = embeddingValue as unknown as string;
       } else if (typeIndex === 1) {
-        groupedEmbeddings[paperId].abstract_embedding = embeddingValue as any;
+        groupedEmbeddings[paperId].abstract_embedding = embeddingValue as unknown as string;
       } else {
-        groupedEmbeddings[paperId].metadata_embedding = embeddingValue as any;
+        groupedEmbeddings[paperId].metadata_embedding = embeddingValue as unknown as string;
       }
     }
     
@@ -854,7 +863,7 @@ export async function getRankedPaperFeedAction(
   }
 ): Promise<{ 
   success: boolean; 
-  data?: any[]; 
+  data?: Record<string, unknown>[]; 
   error?: string;
   count?: number;
   pageSize?: number;
@@ -890,7 +899,7 @@ export async function getRankedPaperFeedAction(
 
     const { data: rankedPaperLinks, error: rpcError } = await client
       .rpc('match_papers_weighted', {
-        query_embedding: avgQueryVector as any,
+        query_embedding: avgQueryVector as unknown as string,
         title_weight: weights.title,
         abstract_weight: weights.abstract,
         metadata_weight: weights.metadata,
@@ -921,7 +930,7 @@ export async function getRankedPaperFeedAction(
     const papersById = new Map(papers.map(p => [p.id, p]));
     const sortedPapers = rankedPaperLinks
       .map(link => papersById.get(link.paper_id))
-      .filter(Boolean);
+      .filter((paper): paper is Exclude<typeof paper, undefined> => !!paper);
 
     return { 
       success: true, 
@@ -958,7 +967,7 @@ export async function getRankedPapersForTopicAction(
   }
 ): Promise<{ 
   success: boolean; 
-  data?: any[]; 
+  data?: Record<string, unknown>[]; 
   error?: string;
   count?: number;
   pageSize?: number;
@@ -998,7 +1007,7 @@ export async function getRankedPapersForTopicAction(
 
     const { data: rankedPaperLinks, error: rpcError } = await client
       .rpc('match_papers_weighted', {
-        query_embedding: queryVector as any,
+        query_embedding: queryVector as unknown as string,
         title_weight: weights.title,
         abstract_weight: weights.abstract,
         metadata_weight: weights.metadata,
@@ -1034,7 +1043,7 @@ export async function getRankedPapersForTopicAction(
     const papersById = new Map(papers.map(p => [p.id, p]));
     const sortedPapers = rankedPaperLinks
       .map(link => papersById.get(link.paper_id))
-      .filter(Boolean);
+      .filter((paper): paper is Exclude<typeof paper, undefined> => !!paper);
 
     return { 
       success: true, 
