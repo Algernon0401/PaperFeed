@@ -868,8 +868,8 @@ export async function getRankedPaperFeedAction(
       .from('user_topics')
       .select('topic_embedding')
       .eq('account_id', accountId)
-      .filter('topic_embedding', 'is not', null);
-
+      .not('topic_embedding', 'is', null)
+      
     if (topicsError) throw topicsError;
 
     if (!topics || topics.length === 0) {
@@ -906,7 +906,6 @@ export async function getRankedPaperFeedAction(
     }
 
     const totalCount = rankedPaperLinks[0]?.total_count || 0;
-
     const pageCount = Math.ceil(totalCount / pageSize);
     const paperIds = rankedPaperLinks.map(p => p.paper_id);
 
@@ -937,6 +936,122 @@ export async function getRankedPaperFeedAction(
 
   } catch (error) {
     console.error('Get Ranked Paper Feed Error:', error);
+    return { 
+      success: false, 
+      error: (error as Error).message,
+      data: [],
+      count: 0,
+      pageSize: pageSize,
+      page: 1,
+      pageCount: 0
+    };
+  }
+}
+/**
+ * @name getRankedPapersForTopicAction
+ * @description Get ranked papers related to one topic (with paging)
+ */
+export async function getRankedPapersForTopicAction(
+  params: {
+    topicName: string;
+    weights: {
+      title: number;
+      abstract: number;
+      metadata: number;
+    };
+    limit?: number;
+    page?: number;
+  }
+): Promise<{ 
+  success: boolean; 
+  data?: any[]; 
+  error?: string;
+  count?: number;
+  pageSize?: number;
+  page?: number;
+  pageCount?: number;
+}> {
+  
+  const pageSize = params.limit ?? 20;
+  const page = params.page ?? 1;
+  const offset = (page - 1) * pageSize;
+  const { weights, topicName } = params;
+  
+  const client = getSupabaseServerClient<Database>();
+
+  try {
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) {
+      throw new Error('User not authenticated');
+    }
+    
+    const accountId = user.id; 
+
+    const { data: topic, error: topicError } = await client
+      .from('user_topics')
+      .select('topic_embedding')
+      .eq('account_id', accountId)
+      .eq('topic_text', topicName)
+      .not('topic_embedding', 'is', null)
+      .single(); 
+
+    if (topicError || !topic || !topic.topic_embedding) {
+      console.error(`Failed to find valid topic embedding for: ${topicName}`, topicError);
+      return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
+    }
+
+    const queryVector = topic.topic_embedding;
+
+    const { data: rankedPaperLinks, error: rpcError } = await client
+      .rpc('match_papers_weighted', {
+        query_embedding: queryVector as any,
+        title_weight: weights.title,
+        abstract_weight: weights.abstract,
+        metadata_weight: weights.metadata,
+        page_limit: pageSize,
+        page_offset: offset
+      });
+
+    if (rpcError) {
+      console.error('Error calling RPC match_papers_weighted:', rpcError);
+      throw new Error('Failed to rank papers.');
+    }
+
+    if (!rankedPaperLinks || rankedPaperLinks.length === 0) {
+      return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 };
+    }
+
+    const totalCount = rankedPaperLinks[0]?.total_count || 0;
+    const pageCount = Math.ceil(totalCount / pageSize);
+    const paperIds = rankedPaperLinks.map(p => p.paper_id);
+
+    const { data: papers, error: paperError } = await client
+      .from('papers')
+      .select(`
+        id, title, summary, authors, published, pdf_url,
+        link, keywords, subjects
+      `)
+      .in('id', paperIds);
+
+    if (paperError) throw paperError;
+    if (!papers) return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 };
+
+    const papersById = new Map(papers.map(p => [p.id, p]));
+    const sortedPapers = rankedPaperLinks
+      .map(link => papersById.get(link.paper_id))
+      .filter(Boolean);
+
+    return { 
+      success: true, 
+      data: sortedPapers,
+      count: Number(totalCount),
+      pageSize: pageSize,
+      page: page,
+      pageCount: pageCount
+    };
+
+  } catch (error) {
+    console.error('Get Ranked Papers for Topic Error:', error);
     return { 
       success: false, 
       error: (error as Error).message,

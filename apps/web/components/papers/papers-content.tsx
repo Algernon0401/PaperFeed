@@ -5,7 +5,8 @@ import {
   getPapersAction, 
   getTeamPapersAction, 
   getTeamTopicAction,
-  getRankedPaperFeedAction
+  getRankedPaperFeedAction,
+  getRankedPapersForTopicAction
 } from '~/lib/server/papers/actions';
 import { SearchSection } from './search-section';
 import { PapersDataTable } from './papers-data-table';
@@ -85,17 +86,31 @@ export function PapersContent({
           );
         } else {
           
-          if (initialQuery || currentTopic) {
-            console.log('Fetching filtered papers...');
+          if (initialQuery) {
+            console.log(`Fetching keyword search papers for: "${initialQuery}"`);
             data = await getPapersAction(
               initialPage,
               initialQuery,
-              currentTopic,
+              undefined,
               initialSource
             );
+          } else if (currentTopic) {
+            console.log(`Fetching ranked papers for topic: "${currentTopic}"`);
+            const result = await getRankedPapersForTopicAction({
+              topicName: currentTopic,
+              weights: PERSONAL_FEED_WEIGHTS,
+              limit: 20,
+              page: initialPage,
+            });
+
+            if (!result.success) {
+              console.error('Failed to fetch ranked papers for topic:', result.error);
+              throw new Error(result.error || 'Failed to fetch papers for topic');
+            }
+            data = result;
+
           } else {
-            console.log(`Fetching ranked paper feed for page ${initialPage}...`);
-            
+            console.log(`Fetching general ranked paper feed for page ${initialPage}...`);
             const result = await getRankedPaperFeedAction({
               weights: PERSONAL_FEED_WEIGHTS,
               limit: 20,
@@ -106,8 +121,7 @@ export function PapersContent({
               console.error('Failed to fetch ranked feed:', result.error);
               throw new Error(result.error || 'Failed to fetch ranked feed');
             }
-            
-            data = result; 
+            data = result;
           }
         }
         
@@ -171,7 +185,6 @@ export function PapersContent({
 
   return (
     <div className="space-y-6 p-6">
-      {/* The team page displays the topic manager */}
       {canEditTopics && account && (
         <TopicManager 
           account={account}
