@@ -12,21 +12,25 @@ const DailyDigestSettingsSchema = z.object({
   enabled: z.boolean(),
   email: z.string().email().optional().or(z.literal('')),
   time: z.string(),
+  rss_enabled: z.boolean(),
+  rss_feed_url: z.string().optional().or(z.literal('')),
 });
 
 export const updateDailyDigestSettingsAction = enhanceAction(
   async (data, user) => {
     const client = getSupabaseServerClient();
 
-    const payload = {
-      daily_digest_enabled: data.enabled,
-      daily_digest_email: data.email || null,
-      daily_digest_time: `${data.time}:00`,
+    const settings = {
+      enabled: data.enabled,
+      email: data.email || null,
+      time: `${data.time}:00`,
+      rss_enabled: data.rss_enabled,
+      rss_feed_url: data.rss_feed_url || null,
     };
 
     const { error } = await client
       .from('accounts')
-      .update(payload)
+      .update(settings)
       .eq('id', user.id);
 
     if (error) {

@@ -48,6 +48,8 @@ export type Database = {
           picture_url: string | null
           primary_owner_user_id: string
           public_data: Json
+          rss_enabled: boolean
+          rss_feed_url: string | null
           slug: string | null
           updated_at: string | null
           updated_by: string | null
@@ -65,6 +67,8 @@ export type Database = {
           picture_url?: string | null
           primary_owner_user_id?: string
           public_data?: Json
+          rss_enabled?: boolean
+          rss_feed_url?: string | null
           slug?: string | null
           updated_at?: string | null
           updated_by?: string | null
@@ -82,6 +86,8 @@ export type Database = {
           picture_url?: string | null
           primary_owner_user_id?: string
           public_data?: Json
+          rss_enabled?: boolean
+          rss_feed_url?: string | null
           slug?: string | null
           updated_at?: string | null
           updated_by?: string | null
@@ -805,6 +811,8 @@ export type Database = {
           picture_url: string | null
           primary_owner_user_id: string
           public_data: Json
+          rss_enabled: boolean
+          rss_feed_url: string | null
           slug: string | null
           updated_at: string | null
           updated_by: string | null
