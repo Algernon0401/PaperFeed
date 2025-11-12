@@ -1,15 +1,15 @@
 import { z } from 'zod';
 
-const Props = z.object({
+const _Props = z.object({
   userDisplayName: z.string(),
   productName: z.string(),
 });
 
-const subject = (props: z.infer<typeof Props>) => {
+const subject = (props: z.infer<typeof _Props>) => {
     return `Your Daily Digest from ${props.productName}`;
 };
 
-const html = (props: z.infer<typeof Props>) => {
+const html = (props: z.infer<typeof _Props>) => {
   const { userDisplayName, productName } = props;
 
   return `
@@ -33,7 +33,7 @@ const html = (props: z.infer<typeof Props>) => {
  * @param props
  */
 export async function renderDailyDigestEmail(
-  props: z.infer<typeof Props>,
+  props: z.infer<typeof _Props>,
 ) {
   return {
     subject: subject(props),

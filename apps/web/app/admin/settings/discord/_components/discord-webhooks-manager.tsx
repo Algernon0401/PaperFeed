@@ -69,7 +69,7 @@ export function DiscordWebhooksManager({ accountId }: { accountId: string }) {
       form.reset();
       await refetch();
     } catch (error) {
-      toast.error('Failed to create webhook');
+      toast.error(`Failed to create webhook: ${(error as Error).message}`);
     }
   };
 
@@ -79,7 +79,7 @@ export function DiscordWebhooksManager({ accountId }: { accountId: string }) {
       toast.success('Webhook deleted successfully');
       await refetch();
     } catch (error) {
-      toast.error('Failed to delete webhook');
+      toast.error(`Failed to delete webhook: ${(error as Error).message}`);
     }
   };
 

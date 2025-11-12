@@ -1,10 +1,8 @@
 
-import { Trans } from '@kit/ui/trans';
-
 import { requireUser } from '@kit/supabase/require-user';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 
-import { PageBody, PageHeader } from '@kit/ui/page';
+import { PageBody } from '@kit/ui/page';
 
 import { DailyDigestSettingsForm } from './_components/daily-digest-settings-form';
 

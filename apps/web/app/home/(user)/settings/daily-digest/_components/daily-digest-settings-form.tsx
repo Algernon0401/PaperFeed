@@ -8,7 +8,6 @@ import { z } from 'zod';
 import { toast } from '@kit/ui/sonner';
 import { Button } from '@kit/ui/button';
 import { Switch } from '@kit/ui/switch';
-import { Copy } from 'lucide-react';
 
 
 import {
@@ -73,7 +72,7 @@ export function DailyDigestSettingsForm({
           await updateDailyDigestSettingsAction(data);
           toast.success('Settings updated successfully!');
         } catch (error) {
-          toast.error('Failed to update settings.');
+          toast.error(`Failed to update settings: ${(error as Error).message}`);
         }
       });
     },
@@ -86,7 +85,7 @@ export function DailyDigestSettingsForm({
         await sendDailyDigestNowAction({});
         toast.success('Daily digest is on its way!');
       } catch (error) {
-        toast.error('Failed to send daily digest.');
+        toast.error(`Failed to send daily digest: ${(error as Error).message}`);
       }
     });
   }, [startSendingTransition]);

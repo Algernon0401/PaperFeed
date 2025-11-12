@@ -41,9 +41,14 @@ export async function POST(req: NextRequest) {
       throw new Error('EMAIL_SENDER environment variable is not set.');
     }
 
+    interface Failure {
+      email: string;
+      reason: string;
+    }
+
     let successCount = 0;
     let failureCount = 0;
-    const failures: any[] = [];
+    const failures: Failure[] = [];
 
     // 4. Loop through users and send emails
     for (const user of users) {
