@@ -1418,6 +1418,7 @@ export type Database = {
       match_papers_weighted: {
         Args: {
           abstract_weight: number
+          match_threshold: number
           metadata_weight: number
           page_limit: number
           page_offset: number

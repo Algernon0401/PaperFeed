@@ -639,6 +639,19 @@ export async function upsertTopicWithEmbeddingAction(
         console.warn('Failed to link topic in old table structure:', e);
       }
     }
+
+    console.log(`[Auto-Search] Triggering paper search for new topic: ${topicText}`);
+    searchAndSavePapersAction(topicText, 20)
+      .then(result => {
+        if (result.success) {
+          console.log(`[Auto-Search] Successfully found ${result.count} papers for topic ${topicText}. (Embedding will follow)`);
+        } else {
+          console.error(`[Auto-Search] Failed for topic ${topicText}:`, result.error);
+        }
+      })
+      .catch(err => {
+        console.error(`[Auto-Search] Error calling searchAndSavePapersAction:`, err);
+      });
     
     const researchTopic: ResearchTopic = {
       ...topic,
@@ -858,32 +871,21 @@ export async function getRankedPaperFeedAction(
 
   try {
     const { data: { user } } = await client.auth.getUser();
-    if (!user) {
-      throw new Error('User not authenticated');
-    }
-    
-    const accountId = user.id; 
-
+    if (!user) throw new Error('User not authenticated');
+    const accountId = user.id;
     const { data: topics, error: topicsError } = await client
       .from('user_topics')
       .select('topic_embedding')
       .eq('account_id', accountId)
-      .not('topic_embedding', 'is', null)
-      
+      .not('topic_embedding', 'is', null);
     if (topicsError) throw topicsError;
-
     if (!topics || topics.length === 0) {
       return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
     }
-
-    const topicEmbeddings = topics
-      .map(t => t.topic_embedding)
-      .filter(Boolean) as unknown as number[][]; 
-
+    const topicEmbeddings = topics.map(t => t.topic_embedding).filter(Boolean) as unknown as number[][];
     if (topicEmbeddings.length === 0) {
         return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
     }
-
     const avgQueryVector = averageEmbeddings(topicEmbeddings);
 
     const { data: rankedPaperLinks, error: rpcError } = await client
@@ -892,6 +894,7 @@ export async function getRankedPaperFeedAction(
         title_weight: weights.title,
         abstract_weight: weights.abstract,
         metadata_weight: weights.metadata,
+        match_threshold: 0.1,
         page_limit: pageSize,
         page_offset: offset
       });
@@ -900,15 +903,12 @@ export async function getRankedPaperFeedAction(
       console.error('Error calling RPC match_papers_weighted:', rpcError);
       throw new Error('Failed to rank papers.');
     }
-
     if (!rankedPaperLinks || rankedPaperLinks.length === 0) {
       return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 };
     }
-
     const totalCount = rankedPaperLinks[0]?.total_count || 0;
     const pageCount = Math.ceil(totalCount / pageSize);
     const paperIds = rankedPaperLinks.map(p => p.paper_id);
-
     const { data: papers, error: paperError } = await client
       .from('papers')
       .select(`
@@ -916,10 +916,8 @@ export async function getRankedPaperFeedAction(
         link, keywords, subjects
       `)
       .in('id', paperIds);
-
     if (paperError) throw paperError;
     if (!papers) return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 };
-
     const papersById = new Map(papers.map(p => [p.id, p]));
     const sortedPapers = rankedPaperLinks
       .map(link => papersById.get(link.paper_id))
@@ -933,20 +931,16 @@ export async function getRankedPaperFeedAction(
       page: page,
       pageCount: pageCount
     };
-
   } catch (error) {
     console.error('Get Ranked Paper Feed Error:', error);
     return { 
       success: false, 
       error: (error as Error).message,
-      data: [],
-      count: 0,
-      pageSize: pageSize,
-      page: 1,
-      pageCount: 0
+      data: [], count: 0, pageSize: pageSize, page: 1, pageCount: 0
     };
   }
 }
+
 /**
  * @name getRankedPapersForTopicAction
  * @description Get ranked papers related to one topic (with paging)
@@ -1008,6 +1002,7 @@ export async function getRankedPapersForTopicAction(
         title_weight: weights.title,
         abstract_weight: weights.abstract,
         metadata_weight: weights.metadata,
+        match_threshold: 0.2,
         page_limit: pageSize,
         page_offset: offset
       });
