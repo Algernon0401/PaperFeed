@@ -7,7 +7,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from '@kit/ui/card';
 import { Button } from '@kit/ui/button';
 
@@ -80,7 +79,7 @@ export function SearchSection({ initialTopic = '', onSearchComplete }: SearchSec
           <Card className="border-blue-200 bg-blue-50">
             <CardContent className="p-3">
               <p className="text-blue-800 text-sm">
-                Searching for papers about "{initialTopic}"...
+                Searching for papers about &quot;{initialTopic}&quot;...
               </p>
             </CardContent>
           </Card>
@@ -100,9 +99,9 @@ export function SearchSection({ initialTopic = '', onSearchComplete }: SearchSec
                   : 'text-red-800'
               }>
                 {result.success ? (
-                  <>Successfully loaded {result.count} papers about "{initialTopic}"!</>
+                  <>Successfully loaded {result.count} papers about &quot;{initialTopic}&quot;!</>
                 ) : (
-                  <>Error searching for "{initialTopic}": {result.error}</>
+                  <>Error searching for &quot;{initialTopic}&quot;: {result.error}</>
                 )}
               </p>
             </CardContent>

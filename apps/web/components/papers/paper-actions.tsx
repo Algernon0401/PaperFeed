@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@kit/ui/button';
+// import { Button } from '@kit/ui/button';
 import {
   Card,
   CardContent,
@@ -19,10 +19,10 @@ interface PaperActionsProps {
 }
 
 export function PaperActions({ paper, onPaperDeleted }: PaperActionsProps) {
-  const [loading, setLoading] = useState(false);
+  const [_loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const handleDelete = async () => {
+  const _handleDelete = async () => {
     if (!confirm('Are you sure you want to delete this paper?')) return;
 
     setLoading(true);
@@ -45,7 +45,7 @@ export function PaperActions({ paper, onPaperDeleted }: PaperActionsProps) {
     }
   };
 
-  const handleExport = () => {    
+  const _handleExport = () => {    
     const arxivId = paper.link.split('/').pop();
     
     // Export paper information
@@ -76,7 +76,7 @@ export function PaperActions({ paper, onPaperDeleted }: PaperActionsProps) {
         <Button
           variant="default"
           size="sm"
-          onClick={handleExport}
+          onClick={_handleExport}
           disabled={loading}
         >
           Export
@@ -85,7 +85,7 @@ export function PaperActions({ paper, onPaperDeleted }: PaperActionsProps) {
         <Button
           variant="destructive"
           size="sm"
-          onClick={handleDelete}
+          onClick={_handleDelete}
           disabled={loading}
         >
           {loading ? (

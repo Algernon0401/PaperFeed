@@ -1,8 +1,6 @@
 import { use } from 'react';
 
-import { AppBreadcrumbs } from '@kit/ui/app-breadcrumbs';
 import { PageBody } from '@kit/ui/page';
-import { Trans } from '@kit/ui/trans';
 
 import { createI18nServerInstance } from '~/lib/i18n/i18n.server';
 import { withI18n } from '~/lib/i18n/with-i18n';
@@ -29,10 +27,10 @@ export const generateMetadata = async () => {
 };
 
 function PapersPage({ params, searchParams }: PapersPageProps) {
-  const account = use(params).account;
+  const _account = use(params).account;
   const resolvedSearchParams = use(searchParams);
   const topic = resolvedSearchParams.topic || '';
-  const query = resolvedSearchParams.query || '';
+  const _query = resolvedSearchParams.query || '';
   const source = resolvedSearchParams.source as 'arxiv' | 'other' | undefined;
   const page = resolvedSearchParams.page ? parseInt(resolvedSearchParams.page) : 1;
 

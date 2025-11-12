@@ -571,7 +571,7 @@ export async function getTeamPapersAction(
 /**
  * @name upsertTopicWithEmbeddingAction
  * @description Generate and save vectors for topics
- * Use upon create new topics。
+ * Use upon create new topics
  */
 export async function upsertTopicWithEmbeddingAction(
   name: string,

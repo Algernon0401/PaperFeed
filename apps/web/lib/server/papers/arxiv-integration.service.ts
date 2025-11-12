@@ -1,5 +1,44 @@
 import { parseString } from 'xml2js';
 
+// Add type definitions related to XML parsing
+interface ArxivAuthor {
+  name: string[];
+}
+
+interface ArxivLink {
+  $: {
+    title?: string;
+    href: string;
+    rel?: string;
+    type?: string;
+  };
+}
+
+interface ArxivCategory {
+  $: {
+    term: string;
+    scheme?: string;
+  };
+}
+
+interface ArxivEntry {
+  id: string[];
+  title: string[];
+  author?: ArxivAuthor[];
+  summary: string[];
+  published: string[];
+  link: ArxivLink[];
+  category?: ArxivCategory | ArxivCategory[];
+  'arxiv:primary_category'?: ArxivCategory | ArxivCategory[];
+  primary_category?: ArxivCategory | ArxivCategory[];
+}
+
+interface ArxivFeed {
+  feed: {
+    entry?: ArxivEntry[];
+  };
+}
+
 export interface ArxivPaper {
   id: string;
   title: string;
@@ -196,7 +235,7 @@ export class ArxivIntegrationService {
 
   private async parseXmlResponse(xmlText: string): Promise<ArxivPaper[]> {
     return new Promise((resolve, reject) => {
-      parseString(xmlText, (err, result) => {
+      parseString(xmlText, (err: Error | null, result: ArxivFeed) => {
         if (err) {
           reject(err);
           return;
@@ -204,29 +243,65 @@ export class ArxivIntegrationService {
 
         try {
           const entries = result.feed.entry || [];
-          const papers: ArxivPaper[] = entries.map((entry: any) => {
-            const id = entry.id[0].split('/').pop().split('v')[0];
-            const title = this.cleanText(entry.title[0]);
-            const authors = entry.author ? entry.author.map((a: any) => a.name[0]) : [];
-            const summary = this.cleanText(entry.summary[0]);
-            const published = new Date(entry.published[0]);
-            const pdfUrl = entry.link.find((link: any) => link.$.title === 'pdf')?.$.href || '';
-            const subjects = this.extractSubjects(entry);
-            const keywords = ArxivKeywordMapper.categoriesToKeywords(subjects);
-            
-            return {
-              id,
-              title,
-              authors,
-              summary,
-              published,
-              pdfUrl,
-              link: `https://arxiv.org/abs/${id}`,
-              subjects,
-              keywords,
-              source: 'arxiv'
-            };
-          });
+          const papers: ArxivPaper[] = entries
+            .map((entry: ArxivEntry) => {
+              // Check if the necessary fields exist
+              if (!entry.id?.[0] || !entry.title?.[0] || !entry.summary?.[0] || !entry.published?.[0]) {
+                console.warn('Skipping invalid entry: missing required fields');
+                return null;
+              }
+
+              // Extract and process the ID
+              const idParts = entry.id[0].split('/');
+              const idWithVersion = idParts.pop();
+              if (!idWithVersion) {
+                console.warn('Skipping entry with invalid ID format');
+                return null;
+              }
+              const id = idWithVersion.split('v')[0];
+
+              // Clean the text field
+              const title = this.cleanText(entry.title[0]);
+              const summary = this.cleanText(entry.summary[0]);
+              
+              // Handling authors
+              const authors = entry.author 
+                ? entry.author
+                    .map((a: ArxivAuthor) => a.name?.[0])
+                    .filter((name): name is string => !!name)
+                : [];
+
+              // Handling date
+              const published = new Date(entry.published[0]);
+              if (isNaN(published.getTime())) {
+                console.warn('Skipping entry with invalid date');
+                return null;
+              }
+
+              // Search PDF links
+              const pdfLink = entry.link?.find((link: ArxivLink) => 
+                link.$.title === 'pdf' || link.$.href?.includes('/pdf/')
+              );
+              const pdfUrl = pdfLink?.$.href || `https://arxiv.org/pdf/${id}.pdf`;
+
+              // Extract the main topic and key words
+              const subjects = this.extractSubjects(entry);
+              const keywords = ArxivKeywordMapper.categoriesToKeywords(subjects);
+
+              return {
+                id,
+                title,
+                authors,
+                summary,
+                published,
+                pdfUrl,
+                link: `https://arxiv.org/abs/${id}`,
+                subjects,
+                keywords,
+                source: 'arxiv' as const
+              };
+            })
+            .filter((paper): paper is ArxivPaper => paper !== null);
 
           resolve(papers);
         } catch (parseError) {
@@ -240,12 +315,12 @@ export class ArxivIntegrationService {
     return text.replace(/\s+/g, ' ').trim();
   }
 
-  private extractSubjects(entry: any): string[] {
+  private extractSubjects(entry: ArxivEntry): string[] {
     const subjects: string[] = [];
     
     if (entry.category) {
       if (Array.isArray(entry.category)) {
-        entry.category.forEach((cat: any) => {
+        entry.category.forEach((cat: ArxivCategory) => {
           if (cat.$ && cat.$.term) {
             subjects.push(cat.$.term);
           }
@@ -259,7 +334,7 @@ export class ArxivIntegrationService {
       const primaryCategory = entry['arxiv:primary_category'] || entry.primary_category;
       if (primaryCategory) {
         if (Array.isArray(primaryCategory)) {
-          primaryCategory.forEach((cat: any) => {
+          primaryCategory.forEach((cat: ArxivCategory) => {
             if (cat.$ && cat.$.term) {
               subjects.push(cat.$.term);
             }

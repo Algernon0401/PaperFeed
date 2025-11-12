@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { updateTeamTopicAction, getTeamTopicAction } from '~/lib/server/papers/actions';
+import { updateTeamTopicAction } from '~/lib/server/papers/actions';
 import {
   Card,
   CardContent,

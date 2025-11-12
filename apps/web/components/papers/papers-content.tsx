@@ -16,9 +16,42 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from '@kit/ui/card';
+
+// Use the types imported from papers.service.ts
+interface PaperWithTopics {
+  id: string;
+  title: string;
+  authors: string[];
+  summary: string;
+  published: string;
+  pdf_url: string;
+  link: string;
+  subjects: string[];
+  keywords: string[];
+  source: 'arxiv' | 'other';
+  paper_topic: Array<{
+    topic: {
+      id: string;
+      name: string;
+      description: string;
+      created_at: string;
+      updated_at: string;
+    }
+  }>;
+}
+
+// Uniform response type
+interface PapersResponse {
+  data: PaperWithTopics[] | Record<string, unknown>[];
+  count: number;
+  pageSize: number;
+  page: number;
+  pageCount: number;
+  success?: boolean;
+  error?: string;
+}
 
 interface PapersContentProps {
   account?: string;
@@ -43,7 +76,7 @@ export function PapersContent({
   initialSource,
   canEditTopics = false
 }: PapersContentProps) {
-  const [papersData, setPapersData] = useState<any>(null);
+  const [papersData, setPapersData] = useState<PapersResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [currentTopic, setCurrentTopic] = useState(initialTopic);
   const [isLoadingTopic, setIsLoadingTopic] = useState(canEditTopics && account);
@@ -125,7 +158,7 @@ export function PapersContent({
           }
         }
         
-        setPapersData(data);
+        setPapersData(data as PapersResponse);
       } catch (error) {
         console.error('Failed to fetch papers:', error);
         setPapersData({ data: [], count: 0, pageSize: 20, page: 1, pageCount: 0 });
@@ -197,7 +230,14 @@ export function PapersContent({
         initialTopic={currentTopic} 
         onSearchComplete={refreshPapers}
       />
-      <PapersDataTable initialData={papersData} />
+      {/* Fix the type conversion issue */}
+      <PapersDataTable initialData={{
+        data: papersData.data as PaperWithTopics[],
+        count: papersData.count,
+        pageSize: papersData.pageSize,
+        page: papersData.page,
+        pageCount: papersData.pageCount
+      }} />
     </div>
   );
 }

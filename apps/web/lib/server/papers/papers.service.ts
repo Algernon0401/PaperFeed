@@ -297,7 +297,7 @@ class PapersService {
   /**
    * Get or create topic - if topic exists, just return it
    */
-  async getOrCreateTopic(name: string, description?: string, userId?: string) {
+  async getOrCreateTopic(name: string, description?: string, _userId?: string) {
     // First try to find existing topic
     const { data: existingTopic } = await this.client
       .from('topics')
@@ -693,7 +693,7 @@ class PapersService {
   /**
    * Update team research topic by managing account_topic relationships
    */
-  async updateTeamTopic(accountId: string, topicName: string, userId: string) {
+  async updateTeamTopic(accountId: string, topicName: string, _userId: string) {
     // Validate input
     if (!topicName.trim()) {
       throw new Error('Topic name cannot be empty');
@@ -924,7 +924,7 @@ class PapersService {
   /**
    * Save paper for a team and auto-associate with team's topics
    */
-  async saveTeamPaper(paper: ArxivPaper, accountId: string, userId: string, searchQuery?: string) {
+  async saveTeamPaper(paper: ArxivPaper, accountId: string, userId: string, _searchQuery?: string) {
     // Check team membership
     const { data: membership, error: membershipError } = await this.client
       .from('accounts_memberships')
