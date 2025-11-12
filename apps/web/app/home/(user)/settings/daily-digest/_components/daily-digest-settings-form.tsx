@@ -8,41 +8,49 @@ import { z } from 'zod';
 import { toast } from '@kit/ui/sonner';
 import { Button } from '@kit/ui/button';
 import { Switch } from '@kit/ui/switch';
+import { Copy } from 'lucide-react';
+
+
 import {
-  Form, 
-  FormControl, 
-  FormDescription, 
-  FormField, 
-  FormItem, 
-  FormLabel, 
-  FormMessage 
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from '@kit/ui/form';
 import { Input } from '@kit/ui/input';
 import {
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@kit/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@kit/ui/card';
 import { Trans } from '@kit/ui/trans';
 
 import { Tables } from '~/lib/database.types';
-import { updateDailyDigestSettingsAction, sendDailyDigestNowAction } from '../_lib/server/server-actions';
+import {
+  updateDailyDigestSettingsAction,
+  sendDailyDigestNowAction,
+} from '../_lib/server/server-actions';
 
 const DailyDigestSettingsSchema = z.object({
   enabled: z.boolean(),
   email: z.string().email().optional().or(z.literal('')),
   time: z.string(),
+  rss_enabled: z.boolean(),
+  rss_feed_url: z.string().url().optional().or(z.literal('')),
 });
 
 type DailyDigestFormValues = z.infer<typeof DailyDigestSettingsSchema>;
 
-export function DailyDigestSettingsForm({ 
-  account 
+export function DailyDigestSettingsForm({
+  account,
 }: {
-  account: Tables<'accounts'>
+  account: Tables<'accounts'>;
 }) {
   const [isPending, startTransition] = useTransition();
   const [isSending, startSendingTransition] = useTransition();
@@ -53,19 +61,24 @@ export function DailyDigestSettingsForm({
       enabled: account.daily_digest_enabled ?? true,
       email: account.daily_digest_email ?? '',
       time: account.daily_digest_time?.substring(0, 5) ?? '09:00',
+      rss_enabled: account.rss_enabled ?? false,
+      rss_feed_url: account.rss_feed_url ?? '',
     },
   });
 
-  const onSubmit = useCallback((data: DailyDigestFormValues) => {
-    startTransition(async () => {
-      try {
-        await updateDailyDigestSettingsAction(data);
-        toast.success('Settings updated successfully!');
-      } catch (error) {
-        toast.error('Failed to update settings.');
-      }
-    });
-  }, [startTransition]);
+  const onSubmit = useCallback(
+    (data: DailyDigestFormValues) => {
+      startTransition(async () => {
+        try {
+          await updateDailyDigestSettingsAction(data);
+          toast.success('Settings updated successfully!');
+        } catch (error) {
+          toast.error('Failed to update settings.');
+        }
+      });
+    },
+    [startTransition],
+  );
 
   const onSendNow = useCallback(() => {
     startSendingTransition(async () => {
@@ -121,9 +134,14 @@ export function DailyDigestSettingsForm({
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel><Trans i18nKey="Manage Delivery Email" /></FormLabel>
+                  <FormLabel>
+                    <Trans i18nKey="Manage Delivery Email" />
+                  </FormLabel>
                   <FormControl>
-                    <Input placeholder={account.email ?? 'Your email'} {...field} />
+                    <Input
+                      placeholder={account.email ?? 'Your email'}
+                      {...field}
+                    />
                   </FormControl>
                   <FormDescription>
                     <Trans i18nKey="Set the email to receive your daily delivery" />
@@ -137,16 +155,23 @@ export function DailyDigestSettingsForm({
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel><Trans i18nKey="Manage Delivery Time" /></FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>
+                    <Trans i18nKey="Manage Delivery Time" />
+                  </FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a time" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {hours.map(hour => (
-                        <SelectItem key={hour} value={hour}>{hour}</SelectItem>
+                      {hours.map((hour) => (
+                        <SelectItem key={hour} value={hour}>
+                          {hour}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -158,11 +183,59 @@ export function DailyDigestSettingsForm({
               )}
             />
 
+            <FormField
+              name="rss_enabled"
+              control={form.control}
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base">
+                      Enable RSS Feed in Digest
+                    </FormLabel>
+                    <FormDescription>
+                      Include posts from an external RSS feed in your daily
+                      digest.
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            {form.watch('rss_enabled') ? (
+              <FormField
+                name="rss_feed_url"
+                control={form.control}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>RSS Feed URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://example.com/feed.xml" {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      The URL of the external RSS feed to include.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : null}
+
             <div className="flex space-x-2">
               <Button type="submit" disabled={isPending}>
                 {isPending ? 'Saving...' : 'Save Settings'}
               </Button>
-              <Button type="button" variant="secondary" onClick={onSendNow} disabled={isSending}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={onSendNow}
+                disabled={isSending}
+              >
                 {isSending ? 'Sending...' : 'Send Now'}
               </Button>
             </div>
