@@ -1,0 +1,312 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { ColumnDef } from '@tanstack/react-table';
+import type { Tables } from '~/lib/database.types';
+import { Button } from '@kit/ui/button';
+import { DataTable } from '@kit/ui/enhanced-data-table';
+import { EllipsisVertical,TriangleAlert } from 'lucide-react';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup,
+  DropdownMenuItem, DropdownMenuTrigger,
+} from '@kit/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@kit/ui/alert-dialog';
+import { Alert, AlertDescription, AlertTitle } from '@kit/ui/alert';
+
+import {
+  Dialog, DialogContent, DialogHeader,
+  DialogTitle, DialogFooter,
+} from '@kit/ui/dialog';
+import { Input } from '@kit/ui/input';
+import { Label } from '@kit/ui/label';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@kit/ui/select';
+
+import { APIKeysStatusBadge } from './apikeys-status-badge';
+import { updateApiKeyAction } from '~/lib/server/api-keys/api-keys-update-action';
+import { deleteApiKeyAction } from '~/lib/server/api-keys/api-keys-delete-action';
+
+
+type APIKeysRow = Tables<'openai_api_configs'>;
+
+export function ApiKeysDataTable(props: {
+  data: APIKeysRow[];
+  pageSize: number;
+  pageIndex: number;
+  pageCount: number;
+}) {
+  const router = useRouter();
+
+  // remove
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  async function handleRemove(id: string) {
+  try {
+    setBusyId(id);
+    setErrorMessage(null);
+
+    await deleteApiKeyAction({ id });
+
+    router.refresh();
+  } catch (error) {
+    console.error('Delete API key error:', error);
+    setErrorMessage((error as Error).message || 'Failed to delete API key.');
+  } finally {
+    setBusyId(null);
+  }
+  }
+
+  // edit
+  const [editing, setEditing] = useState<APIKeysRow | null>(null);
+  const [saving, setSaving] = useState(false);
+  
+  async function handleSaveEdit() {
+    if (!editing) return;
+
+    try {
+      setSaving(true);
+      setErrorMessage(null);
+      
+      await updateApiKeyAction({
+        id: editing.id,
+        display_name: editing.display_name ?? '',
+        custom_api_url: editing.custom_api_url ?? '',
+        priority: editing.priority ?? 0,
+        status: editing.status ?? 'inactive',
+        allowed_models: editing.allowed_models ?? [],
+      });
+
+      router.refresh();
+    } catch (error) {
+      console.error('Update API key error:', error);
+      setErrorMessage((error as Error).message || 'Failed to update API key.');
+    } finally {
+      setSaving(false);
+      setEditing(null);
+    }
+  }
+
+  return (
+        <>
+        {errorMessage && (
+        <Alert variant={'warning'} className="mb-4">
+          <TriangleAlert className="h-5 w-5" />
+
+          <AlertTitle>
+            <span>Failed Action</span>
+          </AlertTitle>
+
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      )}
+
+      <DataTable
+        {...props}
+        columns={getColumns({
+          onEdit: (row) => setEditing(row),
+          onRemove: handleRemove,
+          busyId,
+        })}
+      />
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit API Key</DialogTitle>
+          </DialogHeader>
+
+          {editing && (
+            <div className="grid gap-4 py-2">
+              <div className="grid gap-2">
+                <Label>Display Name</Label>
+                <Input
+                  value={editing.display_name ?? ''}
+                  onChange={(e) =>
+                    setEditing({ ...editing, display_name: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label>Custom API URL</Label>
+                <Input
+                  placeholder="https://api.openai.com/v1"
+                  value={editing.custom_api_url ?? ''}
+                  onChange={(e) =>
+                    setEditing({ ...editing, custom_api_url: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label>Priority</Label>
+                <Input
+                  type="number"
+                  value={editing.priority ?? 0}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      priority: Number(e.target.value || 0),
+                    })
+                  }
+                />
+              </div>
+
+              <div className="grid gap-1">
+                <Label>Status</Label>
+                <Select
+                  value={editing.status}
+                  onValueChange={(v) =>
+                    setEditing({ ...editing, status: v as APIKeysRow['status'] })
+                  }
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-2">
+                <Label>Allowed Models</Label>
+                <Input
+                  placeholder="gpt-4, gpt-3.5, codex-mini-latest"
+                  value={editing.allowed_models?.join(', ') ?? ''}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      allowed_models: e.target.value
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter((s) => s.length > 0),
+                    })
+                  }
+                />
+              </div>         
+
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveEdit} disabled={saving}>
+              {saving ? 'Saving...' : 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function getColumns(ctx: {
+  onEdit: (row: APIKeysRow) => void;
+  onRemove: (id: string) => void;
+  busyId: string | null;
+}): ColumnDef<APIKeysRow>[] {
+  return [
+    { header: 'Display Name', cell: ({ row }) => row.original.display_name },
+    { header: 'Allowed Models', cell: ({row}) => {
+      const models = row.original.allowed_models;
+      return Array.isArray(models) ? models.join(', ') : '';
+    }},
+    {
+      header: 'Custom API URL',
+      cell: ({ row }) => {
+        const url = row.original.custom_api_url;
+        return url ? (
+          <a href={url} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline hover:text-blue-800">
+            {url}
+          </a>
+        ) : <span className="text-muted-foreground">—</span>;
+      },
+    },
+    {
+      id: 'priority',
+      header: () => <div className="flex w-full items-center justify-center">Priority</div>,
+      cell: ({ row }) => <div className="w-full text-center tabular-nums">{row.original.priority}</div>,
+    },
+    { header: 'Status', cell: ({ row }) => <APIKeysStatusBadge status={row.original.status} /> },
+    { header: 'Updated At', cell: ({ row }) => {
+        const date = new Date(row.original.updated_at);
+        return getDateString(date);
+    } },
+    {
+      id: 'actions',
+      header: () => <div />,
+      cell: ({ row }) => {
+        const id = row.original.id;
+        const removing = ctx.busyId === id;
+        return (
+          <div className="flex justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" disabled={removing}>
+                  <EllipsisVertical className="h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => ctx.onEdit(row.original)}>
+                    Edit
+                  </DropdownMenuItem>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <DropdownMenuItem
+                        className="text-red-600"
+                        onSelect={(e) => e.preventDefault()}
+                      >
+                        Remove
+                      </DropdownMenuItem>
+                    </AlertDialogTrigger>
+
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action cannot be undone. This will permanently delete your API Key.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-red-600 hover:bg-red-700"
+                          onClick={() => ctx.onRemove(id)}
+                        >
+                          Yes, delete it
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      },
+    },
+  ];
+}
+
+function getDateString(date: Date) {
+  const day = date.toLocaleDateString('en-GB', { timeZone: 'UTC' });
+  const time = date.toLocaleTimeString('en-GB', { timeZone: 'UTC', hour12: false });
+  return `${day} - ${time}`;
+}

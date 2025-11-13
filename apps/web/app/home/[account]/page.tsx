@@ -7,11 +7,18 @@ import { Trans } from '@kit/ui/trans';
 import { createI18nServerInstance } from '~/lib/i18n/i18n.server';
 import { withI18n } from '~/lib/i18n/with-i18n';
 
-import { DashboardDemo } from './_components/dashboard-demo';
+import { PapersContent } from '~/components/papers/papers-content';
+
 import { TeamAccountLayoutPageHeader } from './_components/team-account-layout-page-header';
 
 interface TeamAccountHomePageProps {
   params: Promise<{ account: string }>;
+  searchParams: Promise<{ 
+    topic?: string;
+    query?: string;
+    source?: string;
+    page?: string;
+  }>;
 }
 
 export const generateMetadata = async () => {
@@ -23,8 +30,13 @@ export const generateMetadata = async () => {
   };
 };
 
-function TeamAccountHomePage({ params }: TeamAccountHomePageProps) {
-  const account = use(params).account;
+function TeamAccountHomePage({ params, searchParams }: TeamAccountHomePageProps) {
+  const { account } = use(params);
+  const resolvedSearchParams = use(searchParams);
+  const topic = resolvedSearchParams.topic || '';
+  const query = resolvedSearchParams.query || '';
+  const source = resolvedSearchParams.source as 'arxiv' | 'other' | undefined;
+  const page = resolvedSearchParams.page ? parseInt(resolvedSearchParams.page) : 1;
 
   return (
     <>
@@ -35,7 +47,14 @@ function TeamAccountHomePage({ params }: TeamAccountHomePageProps) {
       />
 
       <PageBody>
-        <DashboardDemo />
+        <PapersContent 
+          account={account}
+          initialTopic={topic}
+          initialQuery={query}
+          initialSource={source}
+          initialPage={page}
+          canEditTopics={true}
+        />
       </PageBody>
     </>
   );

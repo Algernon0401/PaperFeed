@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { Bell, CreditCard, LayoutDashboard, Settings, Users } from 'lucide-react';
+=======
+import { CreditCard, LayoutDashboard, Settings, Users, Key } from 'lucide-react';
+>>>>>>> main
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
 
@@ -34,10 +38,17 @@ const getRoutes = (account: string) => [
         Icon: <Users className={iconClasses} />,
       },
       {
+<<<<<<< HEAD
         label: 'Discord Notifications', // TODO: use translation common:routes.discord
         path: createPath('/home/[account]/settings/discord', account),
         Icon: <Bell className={iconClasses} />,
       },
+=======
+        label: 'API Keys',
+        path: `/home/${account}/api-keys`,
+        Icon: <Key className={iconClasses} />,
+      },      
+>>>>>>> main
       featureFlagsConfig.enableTeamAccountBilling
         ? {
             label: 'common:routes.billing',
