@@ -21,9 +21,9 @@ export const updateDailyDigestSettingsAction = enhanceAction(
     const client = getSupabaseServerClient();
 
     const settings = {
-      enabled: data.enabled,
-      email: data.email || null,
-      time: `${data.time}:00`,
+      daily_digest_enabled: data.enabled,
+      daily_digest_email: data.email || null,
+      daily_digest_time: `${data.time}:00`,
       rss_enabled: data.rss_enabled,
       rss_feed_url: data.rss_feed_url || null,
     };
