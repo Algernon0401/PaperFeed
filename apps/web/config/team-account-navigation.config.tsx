@@ -1,4 +1,4 @@
-import { Bell, CreditCard, Key, LayoutDashboard, Settings, Users } from 'lucide-react';
+import { CreditCard, LayoutDashboard, Settings, Users, Key, Bell } from 'lucide-react';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
 
@@ -42,7 +42,7 @@ const getRoutes = (account: string) => [
         label: 'API Keys',
         path: `/home/${account}/api-keys`,
         Icon: <Key className={iconClasses} />,
-      },
+      },      
       featureFlagsConfig.enableTeamAccountBilling
         ? {
             label: 'common:routes.billing',
