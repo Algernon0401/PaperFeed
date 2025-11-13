@@ -13,9 +13,10 @@ type KeyWithAccount = KeyBase & {
 export function AdminAPIKeyTable(
   props: React.PropsWithChildren<{
     data: KeyWithAccount[];
-    pageCount: number;
+    pageIndex: number;
     pageSize: number;
-    page: number;
+    pageCount: number;
+    pageParam: string;
     filters: {
       type: 'all' | 'team' | 'personal';
       query: string;
@@ -27,11 +28,12 @@ export function AdminAPIKeyTable(
     <div className={'flex flex-col space-y-4'}>
       <div className={'rounded-lg border p-2'}>
         <DataTable
+          pageIndex={props.pageIndex}
           pageSize={props.pageSize}
-          pageIndex={props.page - 1}
           pageCount={props.pageCount}
           data={props.data}
           columns={getColumns()}
+          pageParam={'keys_page'}
         />
       </div>
     </div>
@@ -47,7 +49,7 @@ function getColumns():ColumnDef<KeyWithAccount, unknown>[]  {
     },    
     {
       id: 'accountName',
-      header: 'Account',
+      header: 'Account Name',
       cell: ({ row }) => row.original.account?.name ?? '—',
     },
     {

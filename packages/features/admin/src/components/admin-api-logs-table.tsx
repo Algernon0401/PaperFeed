@@ -7,15 +7,37 @@ import { Tables } from '@kit/supabase/database';
 import { JsonCell } from './json-cell';
 
 type ApiLog=Tables<'openai_api_log'>
+// type ApiLog = {
+//   account_id: string | null;
+//   actor_user_id: string | null;
+//   diff: any; // Json
+//   error_message: string | null;
+//   event_time: string;
+//   event_type: string;
+//   id: number;
+//   key_id: string | null;
+//   new_row: any; // Json
+//   old_row: any; // Json
+//   request_id: string | null;
+//   success: boolean;
+// };
 
 export function AdminApiLogsTable(props: { 
     data: ApiLog[];
+    // data: any[];
     keyNameById: Record<string, string>;
     actorNameById: Record<string, string>;
+    pageIndex: number;
+    pageSize: number;
+    pageCount: number;
 }) {
-  return <DataTable<ApiLog> 
+  const {pageIndex, pageSize, pageCount } = props;
+  return <DataTable
     data={props.data} 
     columns={getColumns(props.keyNameById,props.actorNameById)}
+    pageIndex={pageIndex}
+    pageSize={pageSize}
+    pageCount={pageCount}
     />;
 }
 
@@ -24,7 +46,6 @@ function getColumns(keyNameById: Record<string, string>, actorNameById:Record<st
     {
       header: 'Time',
       accessorKey: 'event_time',
-    //   cell: ({ getValue }) => new Date(getValue<string>()).toLocaleString(),
       cell: ({ getValue }) => dtf.format(new Date(getValue<string>()))
     },
     {

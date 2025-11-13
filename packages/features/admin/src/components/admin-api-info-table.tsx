@@ -13,6 +13,7 @@ import { DataTable } from '@kit/ui/enhanced-data-table';
 import { Form, FormControl, FormField, FormItem } from '@kit/ui/form';
 import { Button } from '@kit/ui/button';
 import { Input } from '@kit/ui/input';
+import { X } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -38,9 +39,11 @@ const FiltersSchema = z.object({
 export function AdminAPITable(
   props: React.PropsWithChildren<{
     data: AccountWithCount[];
+    // data: any[];
+    pageIndex: number;
     pageCount: number;
     pageSize: number;
-    page: number;
+    pageParam: string;
     filters: {
       type: 'all' | 'team' | 'personal';
       query: string;
@@ -57,8 +60,9 @@ export function AdminAPITable(
       <div className={'rounded-lg border p-2'}>
         <DataTable
           pageSize={props.pageSize}
-          pageIndex={props.page - 1}
+          pageIndex={props.pageIndex}
           pageCount={props.pageCount}
+          pageParam={props.pageParam}
           data={props.data}
           columns={getColumns()}
         />
@@ -94,6 +98,12 @@ function AccountsTableFilters(props: {
     router.push(url);
   };
 
+  // Clear searchParams
+  const clearAndSubmit = () => {
+    form.setValue('query', '', { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+    onSubmit({ type: form.getValues('type'), query: '' });
+    setTimeout(() => form.setFocus('query'), 0);
+  };
   return (
     <Form {...form}>
       <form
@@ -106,12 +116,33 @@ function AccountsTableFilters(props: {
             render={({ field }) => (
               <FormItem>
                 <FormControl className={'w-full min-w-36 md:min-w-80'}>
-                  <Input
-                    data-test={'admin-accounts-table-filter-input'}
-                    className={'w-full'}
-                    placeholder={`Search account...`}
-                    {...field}
-                  />
+                  {/* Add clear button */}
+                  <div className="relative w-full min-w-36 md:min-w-80">
+                    <Input
+                      data-test={'admin-accounts-table-filter-input'}
+                      className={'w-full pr-9'}
+                      placeholder={`Search account...`}
+                      {...field}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          clearAndSubmit();
+                        }
+                        }}
+                    />
+                    {field.value?.length ? (
+                      <Button
+                        type={'button'}
+                        variant={'ghost'}
+                        size={'icon'}
+                        aria-label={'Clear search'}
+                        className={'absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7'}
+                        onClick={clearAndSubmit}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    ) : null}
+                  </div>
                 </FormControl>
               </FormItem>
             )}

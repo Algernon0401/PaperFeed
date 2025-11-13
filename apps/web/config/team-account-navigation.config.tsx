@@ -1,4 +1,4 @@
-import { CreditCard, LayoutDashboard, Settings, Users,MessageCircle,Key} from 'lucide-react';
+import { CreditCard, LayoutDashboard, Settings, Users, Key} from 'lucide-react';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
 

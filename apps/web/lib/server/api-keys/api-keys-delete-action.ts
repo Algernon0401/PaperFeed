@@ -18,6 +18,7 @@ export const deleteApiKeyAction = enhanceAction(
       .eq('id', id);
 
     if (error) {
+      //event log ----------------------------
       await client.from('event_log').insert([{
         level: 'error',
         module: 'api_keys',
@@ -26,8 +27,14 @@ export const deleteApiKeyAction = enhanceAction(
         entity_id: id,
         actor_user_id: user.id,
         message: error.message, 
-        context: { phase: 'delete', code: (error as any).code },
+                context: {
+          phase: 'delete',
+          code: error.code,
+          details: error.details,
+          hint: error.hint,
+        },
       }]);
+      //end of event log ----------------------------
       console.error('Delete error:', error);
       throw new Error(error.message);
     }

@@ -11,7 +11,7 @@ type LogEventArgs = {
   actor_user_id?: string | null;
   route?: string;
   message?: string;
-  context?: Record<string, any>;
+  context?: Record<string, unknown>;
 };
 
 export async function logEvent(args: LogEventArgs) {

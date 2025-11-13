@@ -9,27 +9,40 @@ import { ProfileAvatar } from '@kit/ui/profile-avatar';
 
 import { AdminApiLogsTable } from './admin-api-logs-table';
 
-
 type Account = Tables<'accounts'>;
 type ApiLog = Tables<'openai_api_log'>;
 type KeyRow = { id: string; display_name: string };
 type AccountRow = { id: string; name: string };
 
 // Fetch AuditLogs Information
-async function loadAuditLogs(accountId: string, limit = 100): Promise<ApiLog[]> {
+async function loadAuditLogs(accountId: string, limit = 100,page=1): Promise<{
+  rows:ApiLog[];
+  page: number;
+  pageSize: number;
+  pageCount: number;
+  total: number;
+}> {
   const supabase = getSupabaseServerClient();
+  
+  const startOffset = (Math.max(page, 1) - 1) * limit;
+  const endOffset = startOffset + limit - 1;
 
-  const { data, error } = await supabase
+  const { data, error,count } = await supabase
     .from('openai_api_log')
     .select(
-      '*'
-    )
+      '*', { count: 'exact' })
     .eq('account_id', accountId)
     .order('event_time', { ascending: false })
-    .limit(limit);
+    .range(startOffset, endOffset);
 
   if (error) throw error;
-  return (data ?? []) as unknown as ApiLog[];
+  return {
+    rows: (data ?? []) as ApiLog[],
+    page,
+    pageSize: limit,
+    pageCount: Math.max(1, Math.ceil((count ?? 0) / limit)),
+    total: count ?? 0,
+  };
 }
 
 // Fetch Openai Api Keys Information
@@ -65,10 +78,18 @@ async function loadActorNamesById(ids: string[]): Promise<Record<string, string>
 }
 
 // Display ApiLogs Information
-export async function AdminApiAccountPage(props: {account: Account;}) {
+export async function AdminApiAccountPage(props: {
+  account: Account;
+  searchParams?: { page?: string };
+}) {
   const isPersonalAccount = props.account.is_personal_account;
-  const logs = await loadAuditLogs(props.account.id, 100);
-  
+  // Pagination -------------------------------------------------
+  const page = Number(props.searchParams?.page ?? '1') || 1;
+  const res = await loadAuditLogs(props.account.id, 10, page);
+  const logs: ApiLog[] = res.rows;
+  const pageSize = res.pageSize;
+  const pageCount = res.pageCount;
+
   // Check key name
   const keyIds = Array.from(
     new Set(logs.map(l => l.key_id).filter((v): v is string => !!v))
@@ -80,6 +101,7 @@ export async function AdminApiAccountPage(props: {account: Account;}) {
     new Set(logs.map(l => l.actor_user_id).filter((v): v is string => !!v))
   );
   const actorNameById = await loadActorNamesById(actorIds);
+
 
   return (
     <>
@@ -136,6 +158,9 @@ export async function AdminApiAccountPage(props: {account: Account;}) {
                 data={logs} 
                 keyNameById={keyNameById}
                 actorNameById = {actorNameById}
+                pageIndex={page - 1}
+                pageSize={pageSize}
+                pageCount={pageCount}
               />
             </div>
           </div>
