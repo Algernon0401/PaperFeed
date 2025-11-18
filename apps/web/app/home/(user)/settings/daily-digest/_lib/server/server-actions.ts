@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { enhanceAction } from '@kit/next/actions';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import { getMailer } from '@kit/mailers';
-import { renderTestDigestEmail } from '@kit/email-templates';
+import { renderDailyDigestEmail } from '~/lib/server/delivery/render-daily-digest';
 
 const DailyDigestSettingsSchema = z.object({
   enabled: z.boolean(),
@@ -67,7 +67,7 @@ export const sendDailyDigestNowAction = enhanceAction(async (_, user) => {
 
   const mailer = await getMailer();
   const from = process.env.EMAIL_SENDER;
-  const productName = 'Makerkit'; // Or get from env
+  const productName = 'Daily Paper';
 
   if (!from) {
     throw new Error('EMAIL_SENDER environment variable is not set.');
@@ -80,10 +80,16 @@ export const sendDailyDigestNowAction = enhanceAction(async (_, user) => {
     throw new Error('No email address found for the user.');
   }
 
-  const { subject, html } = await renderTestDigestEmail({
+  const digestResult = await renderDailyDigestEmail({
+    accountId: user.id,
     userDisplayName,
-    productName,
   });
+
+  if (!digestResult) {
+    throw new Error('Could not generate email. Make sure papers exist and AI service is valid.');
+  }
+
+  const { subject, html } = digestResult;
 
   await mailer.sendEmail({
     to: deliveryEmail,

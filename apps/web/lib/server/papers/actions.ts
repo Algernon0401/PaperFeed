@@ -7,7 +7,7 @@ import OpenAI from 'openai';
 import { Database } from '~/lib/database.types';
 
 import { getApiClientForAccount } from '~/lib/server/api-keys/api-keys.service';
-
+import { findBestChatApiClient } from '~/lib/server/api-keys/chat-api-key-service';
 
 export interface ResearchTopic {
   id: string;
@@ -827,6 +827,21 @@ export async function generateEmbeddingsForNewPapersAction(
   }
 }
 
+function parseEmbedding(embedding: unknown): number[] {
+  if (Array.isArray(embedding)) {
+    return embedding as number[];
+  }
+  if (typeof embedding === 'string') {
+    try {
+      return JSON.parse(embedding) as number[];
+    } catch (e) {
+      console.error('Failed to parse embedding string:', e);
+      return [];
+    }
+  }
+  return [];
+}
+
 function averageEmbeddings(embeddings: number[][]): number[] {
   const dim = embeddings?.[0]?.length;
 
@@ -860,6 +875,7 @@ export async function getRankedPaperFeedAction(
     };
     limit?: number;
     page?: number;
+    threshold?: number;
   }
 ): Promise<{ 
   success: boolean; 
@@ -874,7 +890,7 @@ export async function getRankedPaperFeedAction(
   const pageSize = params.limit ?? 20;
   const page = params.page ?? 1;
   const offset = (page - 1) * pageSize;
-  const { weights } = params;
+  const { weights, threshold = 0.1 } = params;
   
   const client = getSupabaseServerClient<Database>();
 
@@ -891,7 +907,7 @@ export async function getRankedPaperFeedAction(
     if (!topics || topics.length === 0) {
       return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
     }
-    const topicEmbeddings = topics.map(t => t.topic_embedding).filter(Boolean) as unknown as number[][];
+    const topicEmbeddings = topics.map(t => parseEmbedding(t.topic_embedding)).filter(vec => vec.length > 0);
     if (topicEmbeddings.length === 0) {
         return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
     }
@@ -903,7 +919,7 @@ export async function getRankedPaperFeedAction(
         title_weight: weights.title,
         abstract_weight: weights.abstract,
         metadata_weight: weights.metadata,
-        match_threshold: 0.1,
+        match_threshold: threshold,
         page_limit: pageSize,
         page_offset: offset
       });
@@ -1003,7 +1019,12 @@ export async function getRankedPapersForTopicAction(
       return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 }; 
     }
 
-    const queryVector = topic.topic_embedding;
+    const queryVector = parseEmbedding(topic.topic_embedding);
+    
+    if (queryVector.length === 0) {
+      console.error(`Parsed embedding is empty for topic: ${topicName}`);
+      return { success: true, data: [], count: 0, pageSize, page: 1, pageCount: 0 };
+    }
 
     const { data: rankedPaperLinks, error: rpcError } = await client
       .rpc('match_papers_weighted', {
@@ -1065,5 +1086,100 @@ export async function getRankedPapersForTopicAction(
       page: 1,
       pageCount: 0
     };
+  }
+}
+
+/**
+ * @name generateDailyDigestAction
+ * @description Generate delivery summery for one user.
+ */
+export async function generateDailyDigestAction(
+  accountId: string,
+  userDisplayName: string,
+): Promise<{
+  success: boolean;
+  aiSummaryMarkdown?: string;
+  papers?: { title: string; link: string | null }[];
+  error?: string;
+}> {
+  const client = getSupabaseServerClient<Database>();
+  
+  const weights = { title: 0.5, abstract: 0.3, metadata: 0.2 };
+  const threshold = 0.1;
+
+  try {
+    const rankedFeed = await getRankedPaperFeedAction({
+      weights: weights,
+      limit: 5,
+      page: 1,
+      threshold
+    });
+
+    if (!rankedFeed.success || !rankedFeed.data || rankedFeed.data.length === 0) {
+      return { success: true, message: 'No relevant papers found today.' } as any;
+    }
+
+    const { data: topics, error: topicsError } = await client
+      .from('user_topics')
+      .select('topic_text')
+      .eq('account_id', accountId);
+    
+    if (topicsError) throw topicsError;
+    
+    const topicList = topics?.map(t => t.topic_text).join(', ') || 'general research';
+
+    const { client: openai, model } = await findBestChatApiClient(accountId);
+
+    const systemPrompt = `You are an expert research assistant platform writing a concise daily email digest for a busy professional.
+The user is interested in these topics: ${topicList}.
+Your name is "Daily Paper Team".
+
+Task:
+You will be given 5 papers, each with a title and an abstract.
+For each paper, write a 1-2 sentence summary explaining *why* it is relevant to the user's topics.
+
+Constraints:
+1. Your response MUST be in English, formatted as a friendly and engaging email body using Markdown.
+2. Start directly with "Hi ${userDisplayName},".
+3. Do NOT include a subject line.
+4. Do NOT include any closing offers for help (e.g., DO NOT say "Feel free to reach out", "Let me know if you need more insight", etc.).
+5. Simply end the email with "Happy reading," or "Best regards," followed by your name.`;
+
+    const papersInput = rankedFeed.data.map((paper, index) => 
+      `Paper ${index + 1}:
+Title: ${paper.title}
+Abstract: ${paper.summary}`
+    ).join('\n\n');
+
+    const response = await openai.chat.completions.create({
+      model: model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: papersInput },
+      ],
+      temperature: 0.3,
+      max_tokens: 1000,
+    });
+
+    const aiSummaryMarkdown = response.choices[0]?.message?.content;
+
+    if (!aiSummaryMarkdown) {
+      throw new Error('AI failed to generate a summary.');
+    }
+
+    const paperLinks = rankedFeed.data.map(paper => ({
+      title: paper.title as string,
+      link: paper.link as string | null, 
+    }));
+
+    return {
+      success: true,
+      aiSummaryMarkdown: aiSummaryMarkdown,
+      papers: paperLinks,
+    };
+
+  } catch (error) {
+    console.error(`[Digest Gen Error] Failed for account ${accountId}:`, error);
+    return { success: false, error: (error as Error).message };
   }
 }
