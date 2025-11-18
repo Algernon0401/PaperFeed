@@ -63,7 +63,7 @@ export async function findBestChatApiClient(accountId: string) {
         try {
           decryptedApiKey = decrypt(keyConfig.api_key, encryptionKey);
         } catch (e) {
-          console.error(`[Chat Service] Key decryption failed. Skipping key.`);
+          console.error(`[Chat Service] Key decryption failed. Skipping key.`, e);
           break;
         }
 

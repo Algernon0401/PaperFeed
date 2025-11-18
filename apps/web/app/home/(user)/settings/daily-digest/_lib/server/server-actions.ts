@@ -67,7 +67,6 @@ export const sendDailyDigestNowAction = enhanceAction(async (_, user) => {
 
   const mailer = await getMailer();
   const from = process.env.EMAIL_SENDER;
-  const productName = 'Daily Paper';
 
   if (!from) {
     throw new Error('EMAIL_SENDER environment variable is not set.');

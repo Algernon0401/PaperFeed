@@ -1101,6 +1101,7 @@ export async function generateDailyDigestAction(
   aiSummaryMarkdown?: string;
   papers?: { title: string; link: string | null }[];
   error?: string;
+  message?: string;
 }> {
   const client = getSupabaseServerClient<Database>();
   
@@ -1116,7 +1117,7 @@ export async function generateDailyDigestAction(
     });
 
     if (!rankedFeed.success || !rankedFeed.data || rankedFeed.data.length === 0) {
-      return { success: true, message: 'No relevant papers found today.' } as any;
+      return { success: true, message: 'No relevant papers found today.' };
     }
 
     const { data: topics, error: topicsError } = await client

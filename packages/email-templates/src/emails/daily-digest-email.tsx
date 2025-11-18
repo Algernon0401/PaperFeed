@@ -29,7 +29,6 @@ const baseUrl = process.env.NEXT_PUBLIC_URL ?? '';
 
 export function DailyDigestEmail(props: DailyDigestEmailProps) {
   const { 
-    userDisplayName, 
     aiSummaryMarkdown, 
     papers 
   } = props;
@@ -87,8 +86,7 @@ export function DailyDigestEmail(props: DailyDigestEmailProps) {
             <Hr style={hr} />
 
             <Text style={footer}>
-              You're receiving this because you subscribed to the daily
-              digest.
+              You are receiving this because you subscribed to the daily digest.
             </Text>
             <Text style={footer}>
               {productName}, Inc. | 123 Main St, Anytown, USA
@@ -104,7 +102,6 @@ const main = { /* ... */ };
 const container = { /* ... */ };
 const box = { /* ... */ };
 const hr = { /* ... */ };
-const heading = { /* ... */ };
 const subHeading = {
   color: '#333',
   fontSize: '20px',
