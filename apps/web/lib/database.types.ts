@@ -88,6 +88,9 @@ export type Database = {
         Row: {
           created_at: string | null
           created_by: string | null
+          daily_digest_email: string | null
+          daily_digest_enabled: boolean | null
+          daily_digest_time: string | null
           email: string | null
           id: string
           is_personal_account: boolean
@@ -95,6 +98,8 @@ export type Database = {
           picture_url: string | null
           primary_owner_user_id: string
           public_data: Json
+          rss_enabled: boolean
+          rss_feed_url: string | null
           slug: string | null
           updated_at: string | null
           updated_by: string | null
@@ -102,6 +107,9 @@ export type Database = {
         Insert: {
           created_at?: string | null
           created_by?: string | null
+          daily_digest_email?: string | null
+          daily_digest_enabled?: boolean | null
+          daily_digest_time?: string | null
           email?: string | null
           id?: string
           is_personal_account?: boolean
@@ -109,6 +117,8 @@ export type Database = {
           picture_url?: string | null
           primary_owner_user_id?: string
           public_data?: Json
+          rss_enabled?: boolean
+          rss_feed_url?: string | null
           slug?: string | null
           updated_at?: string | null
           updated_by?: string | null
@@ -116,6 +126,9 @@ export type Database = {
         Update: {
           created_at?: string | null
           created_by?: string | null
+          daily_digest_email?: string | null
+          daily_digest_enabled?: boolean | null
+          daily_digest_time?: string | null
           email?: string | null
           id?: string
           is_personal_account?: boolean
@@ -123,6 +136,8 @@ export type Database = {
           picture_url?: string | null
           primary_owner_user_id?: string
           public_data?: Json
+          rss_enabled?: boolean
+          rss_feed_url?: string | null
           slug?: string | null
           updated_at?: string | null
           updated_by?: string | null
@@ -254,6 +269,52 @@ export type Database = {
           enable_team_accounts?: boolean
         }
         Relationships: []
+      }
+      discord_webhooks: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          name: string
+          webhook_url: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          name: string
+          webhook_url: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          webhook_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discord_webhooks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discord_webhooks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discord_webhooks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invitations: {
         Row: {
@@ -1248,6 +1309,9 @@ export type Database = {
         Returns: {
           created_at: string | null
           created_by: string | null
+          daily_digest_email: string | null
+          daily_digest_enabled: boolean | null
+          daily_digest_time: string | null
           email: string | null
           id: string
           is_personal_account: boolean
@@ -1255,6 +1319,8 @@ export type Database = {
           picture_url: string | null
           primary_owner_user_id: string
           public_data: Json
+          rss_enabled: boolean
+          rss_feed_url: string | null
           slug: string | null
           updated_at: string | null
           updated_by: string | null

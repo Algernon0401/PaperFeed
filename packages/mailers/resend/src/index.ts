@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 
-import { Mailer, MailerSchema } from '@kit/mailers-shared';
+import { Mailer, MailerSchema, retryWithBackoff } from '@kit/mailers-shared';
 
 type Config = z.infer<typeof MailerSchema>;
 
@@ -21,6 +21,8 @@ export function createResendMailer() {
  * A class representing a mailer using the Resend HTTP API.
  * @implements {Mailer}
  */
+
+
 class ResendMailer implements Mailer {
   async sendEmail(config: Config) {
     const contentObject =
@@ -32,22 +34,34 @@ class ResendMailer implements Mailer {
             html: config.html,
           };
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
-        from: config.from,
-        to: [config.to],
-        subject: config.subject,
-        ...contentObject,
-      }),
+    const sendRequest = () =>
+      fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+        },
+        body: JSON.stringify({
+          from: config.from,
+          to: [config.to],
+          subject: config.subject,
+          ...contentObject,
+        }),
+      });
+
+    const res = await retryWithBackoff(async () => {
+      const response = await sendRequest();
+
+      if (!response.ok) {
+        // Throw an error to trigger a retry
+        throw new Error(`Failed to send email: ${response.statusText}`);
+      }
+
+      return response;
     });
 
     if (!res.ok) {
-      throw new Error(`Failed to send email: ${res.statusText}`);
+      throw new Error(`Failed to send email after multiple retries: ${res.statusText}`);
     }
   }
 }
