@@ -2,9 +2,11 @@ import 'server-only';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
 import OpenAI from 'openai';
 import { SupabaseClient } from '@supabase/supabase-js';
+
 import { Database } from '~/lib/database.types';
 import { decrypt } from '~/lib/server/api-keys/encryption';
 
+// 工厂函数保持不变
 export function createApiKeysService(client: SupabaseClient<Database>) {
   return new ApiKeysService(client);
 }
@@ -20,7 +22,7 @@ class ApiKeysService {
     query?: string;
   }) {
     const limit = params.limit ?? 10;
-    const startOffset = (params.page - 1) * limit;
+    const startOffset = (Math.max(params.page, 1) - 1) * limit;
     const endOffset = startOffset + limit - 1; 
 
     let targetAccountId = params.accountId;
@@ -45,7 +47,7 @@ class ApiKeysService {
       .eq('account_id', targetAccountId) 
       .order('created_at', { ascending: false })
       .range(startOffset, endOffset);
-
+    
     // 全文搜索 (数据库没有 title 列，在 display_name 上搜)
     if (params.query) {
       query = query.textSearch('display_name', params.query, { 
@@ -61,6 +63,7 @@ class ApiKeysService {
       throw error;
     }
 
+    // 返回结果结构保持不变
     return {
       data: data ?? [],
       count: count ?? 0,
@@ -69,7 +72,6 @@ class ApiKeysService {
       pageCount: Math.ceil((count ?? 0) / limit),
     };
   }
-
   // 其他方法？
   // async deleteApiKey(apiKeyId: string) { ... }
   // async updateApiKey(...) { ... }

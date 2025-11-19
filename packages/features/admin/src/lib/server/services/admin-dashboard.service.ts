@@ -29,6 +29,23 @@ export class AdminDashboardService {
       head: true,
     };
 
+    const ConnAPIKeyPromise = this.client
+      .from('openai_api_configs')
+      .select('*', selectParams)
+      .eq('status', 'active')
+      .then((response) => {
+        if (response.error) {
+          logger.error(
+            { ...ctx, error: response.error.message },
+            `Error fetching active openai api configuration`,
+          );
+
+          throw new Error();
+        }
+        return response.count;
+      });
+
+
     const subscriptionsPromise = this.client
       .from('subscriptions')
       .select('*', selectParams)
@@ -97,7 +114,8 @@ export class AdminDashboardService {
         return response.count;
       });
 
-    const [subscriptions, trials, accounts, teamAccounts] = await Promise.all([
+    const [ConnAPIKeys,subscriptions, trials, accounts, teamAccounts] = await Promise.all([
+      ConnAPIKeyPromise,
       subscriptionsPromise,
       trialsPromise,
       accountsPromise,
@@ -105,6 +123,7 @@ export class AdminDashboardService {
     ]);
 
     return {
+      ConnAPIKeys,
       subscriptions,
       trials,
       accounts,

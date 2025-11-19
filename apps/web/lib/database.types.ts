@@ -316,6 +316,54 @@ export type Database = {
           },
         ]
       }
+      event_log: {
+        Row: {
+          account_id: string | null
+          actor_user_id: string | null
+          context: Json | null
+          entity_id: string | null
+          entity_table: string | null
+          event_type: string
+          id: number
+          level: string
+          message: string | null
+          module: string
+          occurred_at: string
+          request_id: string | null
+          route: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          actor_user_id?: string | null
+          context?: Json | null
+          entity_id?: string | null
+          entity_table?: string | null
+          event_type: string
+          id?: number
+          level: string
+          message?: string | null
+          module: string
+          occurred_at?: string
+          request_id?: string | null
+          route?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          actor_user_id?: string | null
+          context?: Json | null
+          entity_id?: string | null
+          entity_table?: string | null
+          event_type?: string
+          id?: number
+          level?: string
+          message?: string | null
+          module?: string
+          occurred_at?: string
+          request_id?: string | null
+          route?: string | null
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
           account_id: string
@@ -545,6 +593,8 @@ export type Database = {
           notes: string | null
           priority: number
           status: Database["public"]["Enums"]["api_status"]
+          update_by: string | null
+          update_by_name: string | null
           updated_at: string
         }
         Insert: {
@@ -560,6 +610,8 @@ export type Database = {
           notes?: string | null
           priority?: number
           status?: Database["public"]["Enums"]["api_status"]
+          update_by?: string | null
+          update_by_name?: string | null
           updated_at?: string
         }
         Update: {
@@ -575,6 +627,8 @@ export type Database = {
           notes?: string | null
           priority?: number
           status?: Database["public"]["Enums"]["api_status"]
+          update_by?: string | null
+          update_by_name?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -600,6 +654,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      openai_api_log: {
+        Row: {
+          account_id: string | null
+          actor_user_id: string | null
+          diff: Json | null
+          error_message: string | null
+          event_time: string
+          event_type: string
+          id: number
+          key_id: string | null
+          new_row: Json | null
+          old_row: Json | null
+          request_id: string | null
+          success: boolean
+        }
+        Insert: {
+          account_id?: string | null
+          actor_user_id?: string | null
+          diff?: Json | null
+          error_message?: string | null
+          event_time?: string
+          event_type: string
+          id?: number
+          key_id?: string | null
+          new_row?: Json | null
+          old_row?: Json | null
+          request_id?: string | null
+          success?: boolean
+        }
+        Update: {
+          account_id?: string | null
+          actor_user_id?: string | null
+          diff?: Json | null
+          error_message?: string | null
+          event_time?: string
+          event_type?: string
+          id?: number
+          key_id?: string | null
+          new_row?: Json | null
+          old_row?: Json | null
+          request_id?: string | null
+          success?: boolean
+        }
+        Relationships: []
       }
       order_items: {
         Row: {
@@ -1326,6 +1425,18 @@ export type Database = {
           updated_by: string | null
         }
       }
+      current_jwt_claims: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      current_request_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_user_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_account_invitations: {
         Args: { account_slug: string }
         Returns: {
@@ -1472,6 +1583,10 @@ export type Database = {
       ivfflathandler: {
         Args: { "": unknown }
         Returns: unknown
+      }
+      jsonb_diff: {
+        Args: { a: Json; b: Json }
+        Returns: Json
       }
       l2_norm: {
         Args: { "": unknown } | { "": unknown }

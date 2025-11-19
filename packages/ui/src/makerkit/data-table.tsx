@@ -66,6 +66,7 @@ interface ReactTableProps<T extends DataItem> {
   footerClassName?: string;
   pageSize?: number;
   pageCount?: number;
+  pageParam?: string;
   sorting?: SortingState;
   columnVisibility?: VisibilityState;
   columnPinning?: ColumnPinningState;
@@ -99,6 +100,7 @@ export function DataTable<RecordData extends DataItem>({
   pageIndex,
   pageSize,
   pageCount,
+  pageParam,
   getRowId,
   onPaginationChange,
   onSortingChange,
@@ -147,7 +149,8 @@ export function DataTable<RecordData extends DataItem>({
 
   // Computed values for table state - computed inline in callbacks for fresh values
 
-  const navigateToPage = useNavigateToNewPage();
+  // const navigateToPage = useNavigateToNewPage();
+  const navigateToPage = useNavigateToNewPage({ pageParam })
 
   const table = useReactTable({
     data,

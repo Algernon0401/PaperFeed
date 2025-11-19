@@ -14,8 +14,7 @@ export async function AdminDashboard() {
   return (
     <div
       className={
-        'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3' +
-        ' xl:grid-cols-4'
+        'grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3'
       }
     >
       <Card>
@@ -49,38 +48,20 @@ export async function AdminDashboard() {
           </div>
         </CardContent>
       </Card>
-
       <Card>
         <CardHeader>
-          <CardTitle>Paying Customers</CardTitle>
+          <CardTitle>Connected Openai APIs</CardTitle>
           <CardDescription>
-            The number of paying customers with active subscriptions.
+            The number of connected Openai APIs.
           </CardDescription>
         </CardHeader>
 
         <CardContent>
           <div className={'flex justify-between'}>
-            <Figure>{data.subscriptions}</Figure>
+            <Figure>{data.ConnAPIKeys}</Figure>
           </div>
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Trials</CardTitle>
-
-          <CardDescription>
-            The number of trial subscriptions currently active.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          <div className={'flex justify-between'}>
-            <Figure>{data.trials}</Figure>
-          </div>
-        </CardContent>
-      </Card>
-
       <div>
         <p className={'text-muted-foreground w-max text-xs'}>
           The above data is estimated and may not be 100% accurate.

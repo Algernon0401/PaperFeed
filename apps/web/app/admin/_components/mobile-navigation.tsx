@@ -24,6 +24,11 @@ export function AdminMobileNavigation() {
         <DropdownMenuItem>
           <Link href={'/admin/accounts'}>Accounts</Link>
         </DropdownMenuItem>
+
+        <DropdownMenuItem>
+          <Link href={'/admin/api-keys-activity'}>API Management</Link>
+        </DropdownMenuItem>
+
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -8,6 +8,8 @@ import { encrypt } from './encryption';
 
 import OpenAI from 'openai';
 import { APIConnectionError, APIError, AuthenticationError } from 'openai/error';
+import { logEvent } from '~/lib/server/log/log-event';
+
 
 
 // ===== Create Key =====
@@ -28,10 +30,20 @@ export const createApiKeyAction = enhanceAction(
     const encryptionKey = process.env.ENCRYPTION_KEY;
 
     if (!encryptionKey) {
+        await logEvent({
+        level: 'error',
+        module: 'api_keys',
+        event_type: 'create_failed',
+        message: 'ENCRYPTION_KEY missing',
+        actor_user_id: user.id,
+        // account_id: params.accountId ?? undefined,
+        context: { name: params.name },
+        });
         throw new Error('ENCRYPTION_KEY is not set in environment variables.');
     }
-//回头给OPENAI传key调用decrypt函数
+    //回头给OPENAI传key调用decrypt函数
     const encryptedApiKey = encrypt(params.apiKey, encryptionKey);
+
     // 在 insert 语句中直接使用传入的 accountId
     const { error: insertError } = await client.from('openai_api_configs').insert({
       display_name: params.name,
@@ -42,9 +54,26 @@ export const createApiKeyAction = enhanceAction(
       priority: params.priority,
       notes: params.notes,
       allowed_models: params.allowedModels, // 确保数据库中有此列
+      update_by: user.id,
+      update_by_name: (user?.email as string) ?? 'Unknown',
     });
 
     if (insertError) {
+        await logEvent({
+          level: 'error',
+          module: 'api_keys',
+          event_type: 'create_failed',
+          entity_table: 'openai_api_configs',
+          actor_user_id: user.id,
+          message: insertError.message,
+          context: {
+            code: insertError.code,
+            name: params.name,
+            priority: params.priority,
+            models: params.allowedModels,
+          },
+      });
+
       if (insertError.code === '23505') {
         throw new Error('This API key already exists in the system.');
       }
@@ -52,7 +81,6 @@ export const createApiKeyAction = enhanceAction(
       console.error('Error inserting API key:', insertError); // 添加日志记录
       throw new Error(`Failed to create API key: ${insertError.message}`);
     }
-
     return {
       success: true,
       message: 'API Key created successfully!',
@@ -74,11 +102,10 @@ const TestApiKeySchema = z.object({
 });
 
 export const testApiKeyAction = enhanceAction(
-  async (params) => {
+  async (params,user) => {
     const { apiKey, customApiUrl } = params;
 
     const baseUrlInput = customApiUrl ?? 'https://api.openai.com';
-
     const baseUrlForLibrary = baseUrlInput.replace(/\/$/, ''); // 移除末尾斜杠
 
     const openai = new OpenAI({
@@ -93,31 +120,48 @@ export const testApiKeyAction = enhanceAction(
     try {
       // 调用一个简单的、只读 API 端点作为测试
       await openai.models.list();
+      
+      await logEvent({
+        level: 'info',
+        module: 'api_keys',
+        event_type: 'test_ok',
+        entity_table: 'openai_api_configs',
+        actor_user_id: user.id,
+        message: `connectivity ok`,
+        context: { baseUrl: openai.baseURL },
+      });
       console.log('API Key test successful.');
       return { success: true, message: 'API Key is valid and connected successfully.' };
     } catch (error: unknown) {
       console.error('Error during API Key test:', error);
+      let msg = 'An unexpected error occurred during the test.';
+      let type = 'test_failed';
 
       if (error instanceof AuthenticationError) {
-        // 401 错误
-        throw new Error(`Authentication failed: The API Key is invalid or revoked. (Status: ${error.status})`);
+        msg = `Authentication failed: invalid or revoked (status: ${error.status})`;
+        type = 'test_auth_failed';
       } else if (error instanceof APIConnectionError) {
-        // 网络连接问题，DNS 问题，或者 baseURL 错误
-        throw new Error('Connection error. Please check the Custom API URL and your network connection.');
+        msg = 'Connection error. Please check the Custom API URL and your network.';
+        type = 'test_connect_failed';
       } else if (error instanceof APIError) {
-        // 其他 OpenAI 错误
-        throw new Error(`API returned an error: ${error.message} (Status: ${error.status})`);
-      } else {
-        // 其他非 OpenAI 错误，把 unknown 收窄成字符串消息
-        const message =
-          error instanceof Error
-            ? error.message
-            : typeof error === 'string'
-            ? error
-            : 'An unexpected error occurred during the test.';
-        throw new Error(message);
+        msg = `API error: ${error.message} (status: ${error.status})`;
+        type = 'test_api_error';
+      } else if (error instanceof Error) {
+        msg = error.message;
       }
-
+      await logEvent({
+        level: 'error',
+        module: 'api_keys',
+        event_type: type,
+        entity_table: 'openai_api_configs',
+        entity_id: '',
+        actor_user_id: user.id,
+        message: msg,
+        context: {
+          baseUrl: openai.baseURL,
+        },
+      });
+      throw new Error(msg);
     }
 
 },

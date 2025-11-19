@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { ArrowRightIcon, LayoutDashboard } from 'lucide-react';
 
-import { PricingTable } from '@kit/billing-gateway/marketing';
+// import { PricingTable } from '@kit/billing-gateway/marketing';
 import {
   CtaButton,
   FeatureCard,
@@ -13,12 +13,12 @@ import {
   Hero,
   Pill,
   PillActionButton,
-  SecondaryHero,
+  // SecondaryHero,
 } from '@kit/ui/marketing';
 import { Trans } from '@kit/ui/trans';
 
-import billingConfig from '~/config/billing.config';
-import pathsConfig from '~/config/paths.config';
+// import billingConfig from '~/config/billing.config';
+// import pathsConfig from '~/config/paths.config';
 import { withI18n } from '~/lib/i18n/with-i18n';
 
 function Home() {
@@ -123,7 +123,7 @@ function Home() {
         </div>
       </div>
 
-      <div className={'container mx-auto'}>
+      {/* <div className={'container mx-auto'}>
         <div
           className={
             'flex flex-col items-center justify-center space-y-16 py-16'
@@ -145,7 +145,7 @@ function Home() {
             />
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

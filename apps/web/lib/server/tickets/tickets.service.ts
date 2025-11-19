@@ -15,9 +15,11 @@ class TicketsService {
     limit?: number;
     query?: string;
   }) {
-    const limit = params.limit ?? 10;
-    const startOffset = (params.page - 1) * limit;
-    const endOffset = startOffset + limit;
+    const limit = params.limit ?? 2;
+    // const startOffset = (params.page - 1) * limit;
+    // const endOffset = startOffset + limit;
+    const startOffset = (Math.max(params.page, 1) - 1) * limit;
+    const endOffset = startOffset + limit - 1;
 
     let query = this.client
       .from('tickets')

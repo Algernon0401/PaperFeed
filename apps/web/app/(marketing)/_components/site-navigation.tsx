@@ -22,14 +22,14 @@ const links = {
     label: 'marketing:documentation',
     path: '/docs',
   },
-  Pricing: {
-    label: 'marketing:pricing',
-    path: '/pricing',
-  },
-  FAQ: {
-    label: 'marketing:faq',
-    path: '/faq',
-  },
+  // Pricing: {
+  //   label: 'marketing:pricing',
+  //   path: '/pricing',
+  // },
+  // FAQ: {
+  //   label: 'marketing:faq',
+  //   path: '/faq',
+  // },
   Contact: {
     label: 'marketing:contact',
     path: '/contact',
