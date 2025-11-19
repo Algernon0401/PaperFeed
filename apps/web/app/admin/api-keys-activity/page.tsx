@@ -114,44 +114,6 @@ async function APIManagementPage(props: AdminAPIPageProps) {
                 <p className="text-muted-foreground text-xs">Track key changes and recent activity across accounts</p>
             </div>
         </div>
-        {/* <ServerDataLoader
-          table={'accounts'}
-          client={client}
-          page={page}
-          select={`
-          id,name,email,is_personal_account,created_at,updated_at,
-          openai_key_count:openai_api_configs(count)
-        `}
-          where={(queryBuilder) => {
-            const { account_type: type, query } = searchParams;
-            if (type && type !== 'all') {
-              queryBuilder.eq('is_personal_account', type === 'personal');
-            }
-            if (query) {
-              queryBuilder.or(`name.ilike.%${query}%`);
-            }
-            return queryBuilder;
-          }}
-        >
-          {({ data, page, pageSize, pageCount }) => {
-            const rows = (data as unknown as AccountWithCount[]).map(d => ({
-            ...d,
-            keyCount: d.openai_key_count?.[0]?.count ?? 0,
-    }));
-            return (
-              <AdminAPITable
-                page={page}
-                pageSize={pageSize}
-                pageCount={pageCount}
-                data={rows}
-                filters={{
-                  type: searchParams.account_type ?? 'all',
-                  query: searchParams.query ?? '',
-                }}
-              />
-            );
-          }}
-        </ServerDataLoader> */}
         <AdminAPITable
           pageIndex={accPage - 1}
           pageSize={accLimit}
@@ -170,50 +132,8 @@ async function APIManagementPage(props: AdminAPIPageProps) {
           <h2 className='pb-2 text-2l font-bold text-gray-700'>Uploaded Keys</h2>
 
           <Card>
-            {/* <ServerDataLoader
-            table={'openai_api_configs'}
-            client={client}
-            page={page}
-            select={`
-            id, account_id, display_name, status, priority, custom_api_url, created_at, updated_at,update_by, update_by_name, allowed_models,
-            account:accounts!inner(id, name, is_personal_account)
-            `}
-            where={(queryBuilder) => {
-              const { account_type: type, query } = searchParams;
-              queryBuilder.order('update_by', { ascending: false });
-              if (type && type !== 'all') {
-                queryBuilder.eq('account.is_personal_account', type === 'personal');
-              }
-              if (query) {
-                const q = query;
-                queryBuilder.or(
-                  `name.ilike.%${q}%`,
-                  { foreignTable: 'accounts' }
-                );
-              }
-
-              return queryBuilder;
-            }}
-          >
-            {({ data, page, pageSize, pageCount }) => {
-              const rows = data as unknown as KeyWithAccount[];
-              return (
-                <AdminAPIKeyTable
-                  page={page}
-                  pageSize={pageSize}
-                  pageCount={pageCount}
-                  data={rows}
-                  filters={{
-                    type: searchParams.account_type ?? 'all',
-                    query: searchParams.query ?? '',
-                  }}
-                />
-              );
-            }}
-          </ServerDataLoader> */}
             {/* Uploaded Keys 表 */}
             <AdminAPIKeyTable
-              // data={keysData as any[]}
               data={keyRows ?? []}
               pageIndex={keysPage - 1}
               pageSize={keysLimit}

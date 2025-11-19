@@ -5,8 +5,6 @@
 --enable RLS
 ALTER TABLE public.openai_api_configs ENABLE ROW LEVEL SECURITY;
 
-
-
 --update for update_by
 ALTER TABLE public.openai_api_configs
 ADD COLUMN IF NOT EXISTS update_by UUID REFERENCES auth.users(id) ON DELETE SET NULL;

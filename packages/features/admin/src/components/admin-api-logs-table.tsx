@@ -7,20 +7,6 @@ import { Tables } from '@kit/supabase/database';
 import { JsonCell } from './json-cell';
 
 type ApiLog=Tables<'openai_api_log'>
-// type ApiLog = {
-//   account_id: string | null;
-//   actor_user_id: string | null;
-//   diff: any; // Json
-//   error_message: string | null;
-//   event_time: string;
-//   event_type: string;
-//   id: number;
-//   key_id: string | null;
-//   new_row: any; // Json
-//   old_row: any; // Json
-//   request_id: string | null;
-//   success: boolean;
-// };
 
 export function AdminApiLogsTable(props: { 
     data: ApiLog[];
@@ -86,27 +72,12 @@ function getColumns(keyNameById: Record<string, string>, actorNameById:Record<st
             </div>
         )},      
     },
-    // Leave this hidden and display it when necessary
-    // {
-    //   header: 'Error',
-    //   accessorKey: 'error_message',
-    //   cell: ({ getValue }) => {
-    //     const v = getValue<string | null>() ?? '-';
-    //     return (
-    //       <span title={v} className="block max-w-[360px] truncate">
-    //         {v}
-    //       </span>
-    //     );
-    //   },
-    // },
-
     {
     id: 'details',
     cell: ({ row }) => <JsonCell value={row.original.diff} />,
     }
   ];
 }
-
 
 const dtf = new Intl.DateTimeFormat('en-AU', {
   timeZone: 'Australia/Sydney',
