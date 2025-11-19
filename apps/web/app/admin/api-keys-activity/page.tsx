@@ -1,16 +1,13 @@
-// import { ServerDataLoader } from '@makerkit/data-loader-supabase-nextjs';
+
 import { AdminGuard } from '@kit/admin/components/admin-guard';
 import { getSupabaseServerClient } from '@kit/supabase/server-client';
-
 import { AppBreadcrumbs } from '@kit/ui/app-breadcrumbs';
 import { PageBody, PageHeader } from '@kit/ui/page';
-import { AdminAPITable } from '@kit/admin/components/admin-api-info-table';
-import { AdminAPIKeyTable } from '@kit/admin/components/admin-apikeys-table';
-
 import { Tables } from '@kit/supabase/database';
 import { Card } from '@kit/ui/card';
 import type { Database } from '~/lib/database.types';
-
+import { AdminAPITable } from '@kit/admin/components/admin-api-info-table';
+import { AdminAPIKeyTable } from '@kit/admin/components/admin-apikeys-table';
 interface SearchParams {
   page?: string;
   account_type?: 'all' | 'team' | 'personal';
@@ -21,27 +18,17 @@ interface SearchParams {
 
 interface AdminAPIPageProps {
   searchParams: Promise<SearchParams>;
-  // searchParams: SearchParams;
 }
 
 export const metadata = {
   title: `API Keys Activity`,
 };
 
-
 type Account = Tables<'accounts'>;
 type AccountWithCount = Account & {
   openai_key_count?: { count: number }[];
   keyCount?: number;
 };
-// type AccountKeysInfo = {
-//   id: string;
-//   name: string;
-//   is_personal_account: boolean;
-//   created_at: string | null;
-//   updated_at: string | null;
-//   openai_key_count?: { count: number }[];
-// }
 
 type KeyRow = Database['public']['Tables']['openai_api_configs']['Row'];
 type AccountRow = Database['public']['Tables']['accounts']['Row'];
@@ -59,7 +46,7 @@ async function APIManagementPage(props: AdminAPIPageProps) {
 
   // Accounts Pagination -------------------------------------------------
   const accPage = Math.max(1, Number(searchParams.accounts_page ?? searchParams.page ?? '1') || 1);
-  const accLimit = 10; // <- change items per page here
+  const accLimit = 3; // <- change items per page here
   const accStart = (accPage - 1) * accLimit;
   const accEnd = accStart + accLimit - 1;
 
@@ -86,7 +73,7 @@ async function APIManagementPage(props: AdminAPIPageProps) {
   
   // Keys Pagination -------------------------------------------------
   const keysPage = Math.max(1, Number(searchParams.keys_page ?? searchParams.page ?? '1') || 1);
-  const keysLimit = 10; // <- change items per page here
+  const keysLimit = 3; // <- change items per page here
   const keysStart = (keysPage - 1) * keysLimit;
   const keysEnd   = keysStart + keysLimit - 1;
 
@@ -224,7 +211,7 @@ async function APIManagementPage(props: AdminAPIPageProps) {
               );
             }}
           </ServerDataLoader> */}
-                  {/* Uploaded Keys 表 */}
+            {/* Uploaded Keys 表 */}
             <AdminAPIKeyTable
               // data={keysData as any[]}
               data={keyRows ?? []}

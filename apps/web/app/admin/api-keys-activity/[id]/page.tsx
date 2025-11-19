@@ -35,8 +35,6 @@ async function ApiAccountPage(props:{
   params: Promise<{ id: string }>;
   searchParams: Promise<{ page?: string }>;
 }) {
-  // const supabase = getSupabaseServerClient();
-  // const params = await props.params;
 
   const { id } = await props.params;
   const { page: pageParam } = await props.searchParams;
