@@ -270,6 +270,52 @@ export type Database = {
         }
         Relationships: []
       }
+      discord_webhooks: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          name: string
+          webhook_url: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          name: string
+          webhook_url: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          webhook_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discord_webhooks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discord_webhooks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_account_workspace"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "discord_webhooks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "user_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_log: {
         Row: {
           account_id: string | null
@@ -317,51 +363,6 @@ export type Database = {
           route?: string | null
         }
         Relationships: []
-      discord_webhooks: {
-        Row: {
-          account_id: string
-          created_at: string
-          id: string
-          name: string
-          webhook_url: string
-        }
-        Insert: {
-          account_id: string
-          created_at?: string
-          id?: string
-          name: string
-          webhook_url: string
-        }
-        Update: {
-          account_id?: string
-          created_at?: string
-          id?: string
-          name?: string
-          webhook_url?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "discord_webhooks_account_id_fkey"
-            columns: ["account_id"]
-            isOneToOne: false
-            referencedRelation: "accounts"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "discord_webhooks_account_id_fkey"
-            columns: ["account_id"]
-            isOneToOne: false
-            referencedRelation: "user_account_workspace"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "discord_webhooks_account_id_fkey"
-            columns: ["account_id"]
-            isOneToOne: false
-            referencedRelation: "user_accounts"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       invitations: {
         Row: {
@@ -1571,9 +1572,6 @@ export type Database = {
         Args: { account_id: string; user_id: string }
         Returns: boolean
       }
-      jsonb_diff: {
-        Args: { a: Json; b: Json }
-        Returns: Json
       ivfflat_bit_support: {
         Args: { "": unknown }
         Returns: unknown
@@ -1585,6 +1583,10 @@ export type Database = {
       ivfflathandler: {
         Args: { "": unknown }
         Returns: unknown
+      }
+      jsonb_diff: {
+        Args: { a: Json; b: Json }
+        Returns: Json
       }
       l2_norm: {
         Args: { "": unknown } | { "": unknown }

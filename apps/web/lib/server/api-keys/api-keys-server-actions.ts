@@ -65,7 +65,6 @@ export const createApiKeyAction = enhanceAction(
           event_type: 'create_failed',
           entity_table: 'openai_api_configs',
           actor_user_id: user.id,
-          // account_id: params.accountId ?? undefined,
           message: insertError.message,
           context: {
             code: insertError.code,
@@ -100,13 +99,11 @@ export const createApiKeyAction = enhanceAction(
 const TestApiKeySchema = z.object({
   apiKey: z.string().min(1, 'API Key is required'),
   customApiUrl: z.string().url('Invalid Custom API URL').optional(), // 可选，因为可能有默认值
-  // accountId: z.string().uuid().optional(),
 });
 
 export const testApiKeyAction = enhanceAction(
   async (params,user) => {
     const { apiKey, customApiUrl } = params;
-    // const { apiKey, customApiUrl, accountId } = params;
 
     const baseUrlInput = customApiUrl ?? 'https://api.openai.com';
     const baseUrlForLibrary = baseUrlInput.replace(/\/$/, ''); // 移除末尾斜杠
@@ -130,7 +127,6 @@ export const testApiKeyAction = enhanceAction(
         event_type: 'test_ok',
         entity_table: 'openai_api_configs',
         actor_user_id: user.id,
-        // account_id: accountId ?? undefined,
         message: `connectivity ok`,
         context: { baseUrl: openai.baseURL },
       });
@@ -138,7 +134,6 @@ export const testApiKeyAction = enhanceAction(
       return { success: true, message: 'API Key is valid and connected successfully.' };
     } catch (error: unknown) {
       console.error('Error during API Key test:', error);
-
       let msg = 'An unexpected error occurred during the test.';
       let type = 'test_failed';
 
@@ -161,7 +156,6 @@ export const testApiKeyAction = enhanceAction(
         entity_table: 'openai_api_configs',
         entity_id: '',
         actor_user_id: user.id,
-        // account_id: accountId ?? undefined,
         message: msg,
         context: {
           baseUrl: openai.baseURL,
