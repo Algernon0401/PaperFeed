@@ -30,6 +30,7 @@ export default async function ApiKeysPage(props: ApiKeysPageProps) {
   const api = createTeamAccountsApi(getSupabaseServerClient());
   const findData = await api.getTeamAccount(account);
   const accId = findData.id;
+
   // Check role and display
   const { data: authData } = await client.auth.getUser();
   const userId = authData?.user?.id ?? null;

@@ -1,4 +1,5 @@
-import { CreditCard, LayoutDashboard, Settings, Users, Key} from 'lucide-react';
+
+import { CreditCard, LayoutDashboard, Settings, Users, Key, Bell } from 'lucide-react';
 
 import { NavigationConfigSchema } from '@kit/ui/navigation-schema';
 
@@ -32,6 +33,11 @@ const getRoutes = (account: string) => [
         label: 'common:routes.members',
         path: createPath(pathsConfig.app.accountMembers, account),
         Icon: <Users className={iconClasses} />,
+      },
+      {
+        label: 'Discord Notifications', // TODO: use translation common:routes.discord
+        path: createPath('/home/[account]/settings/discord', account),
+        Icon: <Bell className={iconClasses} />,
       },
       {
         label: 'API Keys',

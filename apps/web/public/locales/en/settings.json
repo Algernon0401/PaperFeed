@@ -1,0 +1,11 @@
+{
+  "dailyDigestTab": "Daily Digest",
+  "dailyDigestTabDescription": "Manage your daily digest email settings.",
+  "dailyDigestSettings": "Daily Digest Settings",
+  "enableDailyDigest": "Enable Daily Digest",
+  "enableDailyDigestDescription": "Receive a daily summary of activities and updates.",
+  "deliveryEmail": "Delivery Email",
+  "deliveryEmailDescription": "The email address where the daily digest will be sent. Defaults to your account email.",
+  "deliveryTime": "Delivery Time",
+  "deliveryTimeDescription": "Choose the time of day you'd like to receive your daily digest."
+}

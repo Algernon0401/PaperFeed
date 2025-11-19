@@ -1,3 +1,4 @@
+import { Rss } from 'lucide-react';
 import { Footer } from '@kit/ui/marketing';
 import { Trans } from '@kit/ui/trans';
 
@@ -32,6 +33,15 @@ export function SiteFooter() {
             {
               href: '/docs',
               label: <Trans i18nKey="marketing:documentation" />,
+            },
+            {
+              href: '/api/rss.xml',
+              label: (
+                <span className="flex items-center space-x-2">
+                  <Rss className="h-4 w-4" />
+                  <span>RSS</span>
+                </span>
+              ),
             },
           ],
         },

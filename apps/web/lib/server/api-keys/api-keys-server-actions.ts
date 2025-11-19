@@ -11,6 +11,7 @@ import { APIConnectionError, APIError, AuthenticationError } from 'openai/error'
 import { logEvent } from '~/lib/server/log/log-event';
 
 
+
 // ===== Create Key =====
 
 const CreateApiKeySchema = z.object({
@@ -122,6 +123,7 @@ export const testApiKeyAction = enhanceAction(
     try {
       // 调用一个简单的、只读 API 端点作为测试
       await openai.models.list();
+      
       await logEvent({
         level: 'info',
         module: 'api_keys',
@@ -137,25 +139,6 @@ export const testApiKeyAction = enhanceAction(
     } catch (error: unknown) {
       console.error('Error during API Key test:', error);
 
-      // if (error instanceof AuthenticationError) {
-      //   // 401 错误
-      //   throw new Error(`Authentication failed: The API Key is invalid or revoked. (Status: ${error.status})`);
-      // } else if (error instanceof APIConnectionError) {
-      //   // 网络连接问题，DNS 问题，或者 baseURL 错误
-      //   throw new Error('Connection error. Please check the Custom API URL and your network connection.');
-      // } else if (error instanceof APIError) {
-      //   // 其他 OpenAI 错误
-      //   throw new Error(`API returned an error: ${error.message} (Status: ${error.status})`);
-      // } else {
-      //   // 其他非 OpenAI 错误，把 unknown 收窄成字符串消息
-      //   const message =
-      //     error instanceof Error
-      //       ? error.message
-      //       : typeof error === 'string'
-      //       ? error
-      //       : 'An unexpected error occurred during the test.';
-      //   throw new Error(message);
-      // }
       let msg = 'An unexpected error occurred during the test.';
       let type = 'test_failed';
 
@@ -171,7 +154,6 @@ export const testApiKeyAction = enhanceAction(
       } else if (error instanceof Error) {
         msg = error.message;
       }
-
       await logEvent({
         level: 'error',
         module: 'api_keys',
@@ -186,7 +168,6 @@ export const testApiKeyAction = enhanceAction(
         },
       });
       throw new Error(msg);
-
     }
 
 },

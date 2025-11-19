@@ -16,7 +16,7 @@ const UpdateApiKeySchema = z.object({
 export const updateApiKeyAction = enhanceAction(
   async (params,user) => {
     const client = getSupabaseServerClient();
-    
+ 
     const { error } = await client
       .from('openai_api_configs')
       .update({
