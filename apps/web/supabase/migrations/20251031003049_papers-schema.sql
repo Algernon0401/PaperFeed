@@ -173,10 +173,11 @@ create policy insert_paper_topic
   for insert
   to authenticated  
   with check (
-    exists (
-      select 1 from public.account_topic at
-      where at.account_id = auth.uid()
-    )
+    -- exists (
+    --   select 1 from public.account_topic at
+    --   where at.account_id = auth.uid()
+    -- )
+    true
   );
 
 -- update policy: users can update paper-topic associations for topics they follow
