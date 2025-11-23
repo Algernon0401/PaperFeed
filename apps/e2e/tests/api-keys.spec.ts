@@ -80,7 +80,6 @@ async function createApiKeyForCurrentAccount(page: Page, priority: number) {
 
     await expect(dialog).toBeHidden({ timeout: 10_000 });
 
-    await expect(dialog).toBeHidden({ timeout: 10_000 });
 
     return { displayName, priority };
 }
